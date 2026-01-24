@@ -1,0 +1,59 @@
+# API Documentation
+
+## Base URL
+
+- Development: `http://localhost:8000`
+- Production: `https://api.interviewprep.com`
+
+## Authentication
+
+All authenticated endpoints require a Bearer token in the Authorization header:
+
+```
+Authorization: Bearer <access_token>
+```
+
+## Endpoints
+
+### Auth
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/v1/auth/login` | Login with email/password |
+| POST | `/api/v1/auth/register` | Create new account |
+| POST | `/api/v1/auth/refresh` | Refresh access token |
+
+### Users
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/users/me` | Get current user |
+| PATCH | `/api/v1/users/me` | Update current user |
+| DELETE | `/api/v1/users/me` | Delete account |
+
+### Interviews
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/interviews` | List user's interviews |
+| POST | `/api/v1/interviews` | Create new interview |
+| GET | `/api/v1/interviews/{id}` | Get interview by ID |
+| PATCH | `/api/v1/interviews/{id}` | Update interview |
+| DELETE | `/api/v1/interviews/{id}` | Delete interview |
+
+### Questions
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/questions` | List questions (with filters) |
+| GET | `/api/v1/questions/{id}` | Get question by ID |
+| POST | `/api/v1/questions` | Create question (admin) |
+
+### WebSocket
+
+Connect to `/ws/interview/{interview_id}` for real-time interview communication.
+
+## Interactive Documentation
+
+- Swagger UI: [http://localhost:8000/docs](http://localhost:8000/docs)
+- ReDoc: [http://localhost:8000/redoc](http://localhost:8000/redoc)
