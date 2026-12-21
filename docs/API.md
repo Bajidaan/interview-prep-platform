@@ -39,8 +39,10 @@ Authorization: Bearer <access_token>
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | `/api/v1/interviews` | List user's interviews |
-| POST | `/api/v1/interviews` | Create new interview |
-| GET | `/api/v1/interviews/{id}` | Get interview by ID |
+| POST | `/api/v1/interviews` | Create an interview with AI-written questions |
+| GET | `/api/v1/interviews/{id}` | Get questions, answers and feedback |
+| PUT | `/api/v1/interviews/{id}/questions/{question_id}/answer` | Save or replace an answer |
+| POST | `/api/v1/interviews/{id}/complete` | Finish and score the interview |
 | PATCH | `/api/v1/interviews/{id}` | Update title or notes |
 | DELETE | `/api/v1/interviews/{id}` | Delete interview |
 

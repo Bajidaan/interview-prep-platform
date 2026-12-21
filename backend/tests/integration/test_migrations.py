@@ -52,6 +52,7 @@ def test_foreign_key_constraints(database):
         return {key["referred_table"] for key in keys}
 
     assert targets("interviews") == {"users"}
+    assert targets("questions") == {"interviews"}
     assert targets("responses") == {"interviews", "questions"}
     assert targets("feedback") == {"responses"}
 

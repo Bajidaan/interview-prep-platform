@@ -1,5 +1,7 @@
 """Question repository."""
 
+from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,10 +11,17 @@ from app.schemas.question import QuestionCreate
 
 
 class QuestionRepository(BaseRepository[Question, QuestionCreate, QuestionCreate]):
-    """Repository for Question model."""
+    """Repository for the shared question bank. Tailored questions are never returned."""
 
     def __init__(self, session: AsyncSession):
         super().__init__(Question, session)
+
+    async def get_from_bank(self, question_id: UUID) -> Question | None:
+        """Get a question unless it belongs to someone's interview."""
+        result = await self.session.execute(
+            select(Question).where(Question.id == question_id, Question.interview_id.is_(None))
+        )
+        return result.scalar_one_or_none()
 
     async def search(
         self,
@@ -22,7 +31,9 @@ class QuestionRepository(BaseRepository[Question, QuestionCreate, QuestionCreate
         offset: int = 0,
     ) -> list[Question]:
         """Get active questions with optional filtering, oldest first."""
-        query = select(Question).where(Question.is_active.is_(True))
+        query = select(Question).where(
+            Question.is_active.is_(True), Question.interview_id.is_(None)
+        )
         if category:
             query = query.where(Question.category == category)
         if difficulty:

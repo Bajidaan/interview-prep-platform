@@ -3,20 +3,20 @@
  */
 
 import { create } from 'zustand';
-import type { Interview, Question, Feedback } from '../types/interview';
+import type { Interview, InterviewQuestion, Feedback } from '../types/interview';
 
 interface InterviewState {
     currentInterview: Interview | null;
-    currentQuestion: Question | null;
+    currentQuestion: InterviewQuestion | null;
     questionIndex: number;
-    questions: Question[];
+    questions: InterviewQuestion[];
     feedback: Feedback[];
     isRecording: boolean;
     transcript: string;
 
     setInterview: (interview: Interview) => void;
-    setQuestions: (questions: Question[]) => void;
-    setCurrentQuestion: (question: Question, index: number) => void;
+    setQuestions: (questions: InterviewQuestion[]) => void;
+    setCurrentQuestion: (question: InterviewQuestion, index: number) => void;
     addFeedback: (feedback: Feedback) => void;
     setRecording: (isRecording: boolean) => void;
     setTranscript: (transcript: string) => void;

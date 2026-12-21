@@ -20,6 +20,16 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
+## AI provider
+
+Set these in `.env`:
+
+- `DEFAULT_LLM_PROVIDER=anthropic` with `ANTHROPIC_API_KEY`, or
+- `DEFAULT_LLM_PROVIDER=openai` with `OPENAI_API_KEY`, or
+- `DEFAULT_LLM_PROVIDER=fake` for sample text without a key (refused in production).
+
+The model must support structured outputs and reasoning effort; see `.env.example`.
+
 ## Database Migrations
 
 ```bash

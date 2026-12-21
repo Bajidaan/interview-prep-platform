@@ -1,28 +1,62 @@
 /**
- * Interview types
+ * Interview types, matching backend/app/schemas/interview.py
  */
+
+export type InterviewType = 'behavioral' | 'technical' | 'system_design' | 'mixed';
 
 export interface Interview {
     id: string;
-    user_id: string;
     title: string;
-    interview_type: 'behavioral' | 'technical' | 'system_design' | 'mixed';
-    status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
-    target_role?: string;
-    target_company?: string;
+    interview_type: InterviewType;
+    status: 'scheduled' | 'in_progress' | 'evaluating' | 'completed' | 'cancelled';
+    target_role: string | null;
+    target_company: string | null;
     difficulty_level: number;
     total_duration_seconds: number;
-    overall_score?: number;
-    started_at?: string;
-    completed_at?: string;
+    overall_score: number | null;
+    notes: string | null;
+    started_at: string | null;
+    completed_at: string | null;
     created_at: string;
 }
 
+export interface InterviewDetail extends Interview {
+    job_description: string | null;
+    questions: InterviewQuestion[];
+}
+
+export interface InterviewQuestion {
+    id: string;
+    number: number;
+    text: string;
+    category: string;
+    answer: string | null;
+    duration_seconds: number;
+    /** Hidden until the interview is scored */
+    key_points: string[] | null;
+    /** Null for skipped questions */
+    feedback: Feedback | null;
+}
+
+/** Scores are 0-100 */
+export interface Feedback {
+    overall_score: number;
+    content_score: number;
+    communication_score: number;
+    structure_score: number;
+    summary: string;
+    strengths: string[];
+    improvements: string[];
+    example_answer: string | null;
+    llm_provider: string | null;
+}
+
 export interface InterviewCreate {
-    title: string;
-    interview_type?: string;
-    target_role?: string;
+    target_role: string;
+    job_description?: string;
     target_company?: string;
+    title?: string;
+    interview_type?: InterviewType;
     difficulty_level?: number;
 }
 
@@ -31,25 +65,7 @@ export interface InterviewUpdate {
     notes?: string;
 }
 
-export interface Question {
-    id: string;
-    text: string;
-    category: string;
-    difficulty: 'easy' | 'medium' | 'hard';
-    expected_duration_seconds: number;
-    tags?: string[];
-}
-
-export interface Feedback {
-    id: string;
-    response_id: string;
-    overall_score: number;
-    content_score: number;
-    communication_score: number;
-    structure_score: number;
-    summary: string;
-    strengths: string[];
-    improvements: string[];
-    detailed_feedback?: string;
-    llm_provider?: string;
+export interface AnswerSave {
+    answer: string;
+    duration_seconds?: number;
 }

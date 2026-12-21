@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentSuperuser, CurrentUser, DbSession
+from app.core.exceptions import QuestionNotFoundError
 from app.repositories.question_repository import QuestionRepository
 from app.schemas.question import QuestionCreate, QuestionResponse
 
@@ -32,7 +33,9 @@ async def get_question(
     question_id: UUID, current_user: CurrentUser, db: DbSession
 ) -> QuestionResponse:
     """Get question by ID."""
-    question = await QuestionRepository(db).get_or_404(question_id)
+    question = await QuestionRepository(db).get_from_bank(question_id)
+    if question is None:
+        raise QuestionNotFoundError(question_id)
     return QuestionResponse.model_validate(question)
 
 

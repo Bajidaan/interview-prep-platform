@@ -1,17 +1,13 @@
 """Feedback schemas."""
 
-from uuid import UUID
-
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class FeedbackResponse(BaseModel):
-    """Feedback response schema."""
+    """Scores (0-100) and advice for one answer."""
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: UUID
-    response_id: UUID
     overall_score: int
     content_score: int
     communication_score: int
@@ -19,5 +15,5 @@ class FeedbackResponse(BaseModel):
     summary: str
     strengths: list[str]
     improvements: list[str]
-    detailed_feedback: str | None = None
+    example_answer: str | None = Field(None, validation_alias="ideal_answer_comparison")
     llm_provider: str | None = None

@@ -16,33 +16,26 @@ The platform uses a **Universal AI Interface Pattern** for LLM abstraction, prov
 ### Key Components
 
 ```
-backend/app/services/ai/
-├── base.py           # Abstract LLM interface
-├── factory.py        # Provider factory
-├── openai_provider.py    # OpenAI implementation
-├── anthropic_provider.py # Anthropic implementation
-├── evaluator.py      # Answer evaluation
-├── feedback_generator.py # Feedback generation
-└── question_generator.py # Dynamic Q generation
+backend/app/services/
+├── interview_service.py      # Create, answer, score: statuses and database work
+└── ai/
+    ├── interviewer.py        # Prompts, output schemas, checks and one retry
+    ├── base.py               # The interface: generate(system, user, schema)
+    ├── factory.py            # Picks the provider from DEFAULT_LLM_PROVIDER
+    ├── anthropic_provider.py
+    ├── openai_provider.py
+    └── fake_provider.py      # Sample text, for tests and work without an API key
 ```
 
-### Usage Example
+Every AI answer is checked against a Pydantic schema before it is used. The overall score is
+calculated in code: 50% content, 25% communication, 25% structure. Skipped questions count as 0.
 
-```python
-from app.services.ai import LLMFactory, Message, MessageRole
+### Interview statuses
 
-# Get default provider (configured in .env)
-provider = LLMFactory.create()
+`scheduled` → `in_progress` (first answer) → `evaluating` (being scored) → `completed`
 
-# Or specify provider
-provider = LLMFactory.create("anthropic")
-
-# Use unified interface
-response = await provider.chat_async([
-    Message(role=MessageRole.SYSTEM, content="You are a helpful assistant."),
-    Message(role=MessageRole.USER, content="Hello!"),
-])
-```
+If scoring fails, the interview returns to `in_progress` and can be scored again. If the server
+stops during scoring, it can be scored again after 10 minutes.
 
 ## Technology Stack
 

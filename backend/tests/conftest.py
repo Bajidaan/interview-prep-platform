@@ -14,6 +14,8 @@ if not TEST_DATABASE_URL.split("?")[0].endswith("_test"):
 
 # Set before the app is imported: settings are read once, and Alembic uses them too.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+# Never call a real, paid AI from tests, even if .env has a key.
+os.environ.update(DEFAULT_LLM_PROVIDER="fake", OPENAI_API_KEY="", ANTHROPIC_API_KEY="")
 
 import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402

@@ -64,13 +64,13 @@ class Settings(BaseSettings):
     SESSION_COOKIE_HTTPONLY: bool = True
     SESSION_COOKIE_SAMESITE: str = "lax"
     
-    # AI Providers (Universal AI Interface)
-    DEFAULT_LLM_PROVIDER: str = "openai"
+    # AI Providers
+    # "fake" returns sample text without an API key; it is refused in production
+    DEFAULT_LLM_PROVIDER: Literal["openai", "anthropic", "fake"] = "openai"
     OPENAI_API_KEY: str = ""
-    OPENAI_MODEL: str = "gpt-4-turbo-preview"
-    OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
+    OPENAI_MODEL: str = "gpt-6.2-sol"
     ANTHROPIC_API_KEY: str = ""
-    ANTHROPIC_MODEL: str = "claude-3-sonnet-20240229"
+    ANTHROPIC_MODEL: str = "claude-sonnet-5-5"
 
     # Logging
     LOG_LEVEL: str = "INFO"

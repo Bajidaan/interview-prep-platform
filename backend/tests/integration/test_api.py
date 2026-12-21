@@ -210,7 +210,7 @@ class TestInterviews:
 
     async def test_users_cannot_set_their_own_score(self, client):
         headers = auth(await register(client))
-        created = await client.post(f"{API}/interviews", headers=headers, json={"title": "X"})
+        created = await client.post(f"{API}/interviews", headers=headers, json={"target_role": "X"})
         response = await client.patch(
             f"{API}/interviews/{created.json()['id']}",
             headers=headers,
@@ -222,7 +222,7 @@ class TestInterviews:
     async def test_other_users_interview_is_hidden(self, client):
         owner = auth(await register(client))
         stranger = auth(await register(client, "eve@example.com"))
-        created = await client.post(f"{API}/interviews", headers=owner, json={"title": "X"})
+        created = await client.post(f"{API}/interviews", headers=owner, json={"target_role": "X"})
         url = f"{API}/interviews/{created.json()['id']}"
         assert (await client.get(url, headers=stranger)).status_code == 404
         patched = await client.patch(url, headers=stranger, json={"notes": "x"})
@@ -230,11 +230,11 @@ class TestInterviews:
         assert (await client.delete(url, headers=stranger)).status_code == 404
         assert (await client.get(url, headers=owner)).status_code == 200
 
-    @pytest.mark.parametrize("bad", [{"difficulty_level": 11}, {"interview_type": "nope"}])
+    @pytest.mark.parametrize("bad", [{"difficulty_level": 11}, {"interview_type": "nope"}, {"target_role": " "}])
     async def test_invalid_input(self, client, bad):
         headers = auth(await register(client))
         response = await client.post(
-            f"{API}/interviews", headers=headers, json={"title": "X", **bad}
+            f"{API}/interviews", headers=headers, json={"target_role": "X", **bad}
         )
         assert response.status_code == 422
 

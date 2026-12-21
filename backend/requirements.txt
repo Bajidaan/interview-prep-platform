@@ -10,5 +10,5 @@ email-validator>=2.3,<3
 python-jose[cryptography]>=3.5,<4
 bcrypt>=5,<6
 loguru>=0.7.3,<0.8
-openai>=2.15,<3
-anthropic>=0.76,<0.77
+openai>=3.74,<4
+anthropic>=2.23,<3

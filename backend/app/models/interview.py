@@ -21,6 +21,7 @@ class InterviewStatus(str, Enum):
 
     SCHEDULED = "scheduled"
     IN_PROGRESS = "in_progress"
+    EVALUATING = "evaluating"  # the AI is scoring the answers
     COMPLETED = "completed"
     CANCELLED = "cancelled"
 
@@ -62,6 +63,7 @@ class Interview(Base):
     status: Mapped[str] = mapped_column(String(50), default=InterviewStatus.SCHEDULED.value)
     target_role: Mapped[str | None] = mapped_column(String(255), nullable=True)
     target_company: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    job_description: Mapped[str | None] = mapped_column(Text, nullable=True)
     difficulty_level: Mapped[int] = mapped_column(Integer, default=5)  # 1-10
     total_duration_seconds: Mapped[int] = mapped_column(Integer, default=0)
     overall_score: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 0-100
@@ -74,5 +76,6 @@ class Interview(Base):
     responses: Mapped[list["Response"]] = relationship(
         "Response",
         back_populates="interview",
+        order_by="Response.order_index",
         cascade="all, delete-orphan",
     )

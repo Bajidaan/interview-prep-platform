@@ -60,6 +60,14 @@ class ApiClient {
         });
     }
 
+    put<T>(endpoint: string, data?: unknown, options?: RequestOptions): Promise<T> {
+        return this.request<T>(endpoint, {
+            ...options,
+            method: 'PUT',
+            body: data ? JSON.stringify(data) : undefined,
+        });
+    }
+
     patch<T>(endpoint: string, data?: unknown, options?: RequestOptions): Promise<T> {
         return this.request<T>(endpoint, {
             ...options,

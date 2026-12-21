@@ -280,6 +280,13 @@ class LLMServiceError(ExternalServiceError):
         super().__init__(f"LLM ({provider})", message)
 
 
+class AIServiceError(AppException):
+    """Raised when the AI can't do its job. The message is shown to users; details go to the log."""
+
+    def __init__(self, message: str = "The AI service is unavailable right now. Please try again."):
+        super().__init__(message, status_code=503)
+
+
 class StorageServiceError(ExternalServiceError):
     """Raised when storage service (S3) fails."""
     
