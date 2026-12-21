@@ -39,7 +39,7 @@ services:
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
+      target: dev
     container_name: interview_prep_frontend
     ports:
       - "3000:3000"

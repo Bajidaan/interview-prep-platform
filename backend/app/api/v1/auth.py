@@ -1,11 +1,12 @@
 """Authentication endpoints: register, login, token refresh, password reset."""
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.deps import DbSession
 from app.core.config import settings
 from app.core.exceptions import EmailAlreadyExistsError, UserNotFoundError
 from app.core.logging import get_logger
+from app.core.rate_limit import RateLimit
 from app.schemas.auth import (
     AuthResponse,
     LoginRequest,
@@ -22,8 +23,18 @@ from app.services.auth import AuthService
 logger = get_logger(__name__)
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+# Generous enough for a shared address such as a school's
+limit_logins = RateLimit(times=10, seconds=60)
+limit_sign_ups = RateLimit(times=10, seconds=3600)
+limit_resets = RateLimit(times=10, seconds=3600)
 
-@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+
+@router.post(
+    "/register",
+    response_model=AuthResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_sign_ups)],
+)
 async def register(data: RegisterRequest, db: DbSession) -> AuthResponse:
     """Create an account and return the user with JWT tokens."""
     try:
@@ -33,7 +44,7 @@ async def register(data: RegisterRequest, db: DbSession) -> AuthResponse:
     return AuthResponse(user=UserResponse.model_validate(user), tokens=tokens)
 
 
-@router.post("/login", response_model=AuthResponse)
+@router.post("/login", response_model=AuthResponse, dependencies=[Depends(limit_logins)])
 async def login(data: LoginRequest, db: DbSession) -> AuthResponse:
     """Authenticate with email and password."""
     user, tokens = await AuthService(db).login(data)
@@ -51,7 +62,11 @@ async def logout() -> None:
     """Tokens are stateless: the client logs out by deleting them."""
 
 
-@router.post("/password-reset", response_model=PasswordResetResponse)
+@router.post(
+    "/password-reset",
+    response_model=PasswordResetResponse,
+    dependencies=[Depends(limit_resets)],
+)
 async def request_password_reset(
     data: PasswordResetRequest, db: DbSession
 ) -> PasswordResetResponse:
@@ -71,7 +86,11 @@ async def request_password_reset(
     return PasswordResetResponse(message="If that account exists, a password reset was requested.")
 
 
-@router.post("/password-reset/confirm", response_model=PasswordResetResponse)
+@router.post(
+    "/password-reset/confirm",
+    response_model=PasswordResetResponse,
+    dependencies=[Depends(limit_resets)],
+)
 async def confirm_password_reset(
     data: PasswordResetConfirm, db: DbSession
 ) -> PasswordResetResponse:

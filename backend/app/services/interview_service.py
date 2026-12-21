@@ -13,6 +13,7 @@ from app.core.exceptions import (
     InterviewNotFoundError,
     QuestionNotFoundError,
 )
+from app.models.ai_usage import AIJob
 from app.models.feedback import Feedback
 from app.models.interview import Interview, InterviewStatus
 from app.models.question import Question, QuestionDifficulty
@@ -20,6 +21,7 @@ from app.models.response import Response
 from app.repositories.interview_repository import InterviewRepository
 from app.schemas.interview import AnswerSave, InterviewCreate
 from app.services.ai import BaseLLMProvider, interviewer
+from app.services.usage_limits import UsageLimits
 
 # If the server stops while scoring, the interview can be scored again after this long.
 # It must be longer than the slowest AI request: 2 attempts x 2 tries x 90 seconds.
@@ -37,6 +39,7 @@ class InterviewService:
         self.session = session
         self.user_id = user_id
         self.repo = InterviewRepository(session)
+        self.limits = UsageLimits(session, user_id)
 
     async def get(self, interview_id: UUID) -> Interview:
         """Return an interview with its questions, or 404 if it isn't this user's."""
@@ -47,7 +50,14 @@ class InterviewService:
 
     async def create(self, data: InterviewCreate, provider: BaseLLMProvider) -> Interview:
         """Write the questions, then save everything together. If the AI fails, nothing is saved."""
-        await self.session.commit()
+        usage_id = await self.limits.reserve(AIJob.QUESTIONS)
+        try:
+            return await self._write(data, provider)
+        except Exception:
+            await self.limits.mark_failed(usage_id)
+            raise
+
+    async def _write(self, data: InterviewCreate, provider: BaseLLMProvider) -> Interview:
         generated = await interviewer.generate_questions(
             provider,
             role=data.target_role,
@@ -109,8 +119,9 @@ class InterviewService:
         await self._claim_for_scoring(interview_id)
         # Read again: an answer may have changed just before the claim
         interview = await self.get(interview_id)
-        await self.session.commit()
+        usage_id = None
         try:
+            usage_id = await self.limits.reserve(AIJob.SCORING)
             answered = [r for r in interview.responses if r.transcript]
             evaluations = await interviewer.evaluate_answers(
                 provider,
@@ -133,6 +144,8 @@ class InterviewService:
             return await self._save_scores(interview_id, evaluations, provider.label)
         except Exception:
             await self._release(interview_id)
+            if usage_id:
+                await self.limits.mark_failed(usage_id)
             raise
 
     async def _claim_for_scoring(self, interview_id: UUID) -> None:

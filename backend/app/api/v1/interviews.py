@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, status
 from app.api.deps import CurrentUser, DbSession
 from app.repositories.interview_repository import InterviewRepository
 from app.schemas.interview import (
+    Allowance,
     AnswerSave,
     InterviewCreate,
     InterviewDetail,
@@ -42,6 +43,13 @@ async def create_interview(
 ) -> InterviewDetail:
     """Create an interview with AI-written questions. Can take up to a minute."""
     return InterviewDetail.build(await service.create(data, provider))
+
+
+@router.get("/allowance", response_model=Allowance)
+async def get_allowance(service: Service) -> Allowance:
+    """Tell how many more interviews the user can set up now."""
+    remaining, reason = await service.limits.interviews_left()
+    return Allowance(remaining=remaining, reason=reason)
 
 
 @router.get("/{interview_id}", response_model=InterviewDetail)

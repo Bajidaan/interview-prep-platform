@@ -107,3 +107,10 @@ class InterviewDetail(InterviewResponse):
             job_description=interview.job_description,
             questions=[InterviewQuestion.build(r, completed) for r in interview.responses],
         )
+
+
+class Allowance(BaseModel):
+    """How many more interviews the user can set up now."""
+
+    remaining: int
+    reason: str | None = None  # set when nothing remains

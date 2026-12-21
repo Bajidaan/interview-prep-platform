@@ -32,6 +32,7 @@ from app.db.session import get_session_factory  # noqa: E402
 from app.main import app as fastapi_app  # noqa: E402
 
 settings.BCRYPT_ROUNDS = 4  # the minimum, to keep tests fast
+settings.RATE_LIMIT_ENABLED = False  # every test has the same IP address; test_limits turns it on
 
 BACKEND_DIR = Path(__file__).parent.parent
 

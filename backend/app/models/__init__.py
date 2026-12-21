@@ -1,5 +1,6 @@
 """SQLAlchemy ORM Models."""
 
+from app.models.ai_usage import AIUsage
 from app.models.analytics import AnalyticsEvent
 from app.models.feedback import Feedback
 from app.models.interview import Interview
@@ -14,6 +15,7 @@ __all__ = [
     "Question",
     "Response",
     "Feedback",
+    "AIUsage",
     "AnalyticsEvent",
     "Subscription",
 ]

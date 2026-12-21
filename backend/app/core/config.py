@@ -36,9 +36,13 @@ class Settings(BaseSettings):
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:5173"]
     ALLOWED_HOSTS: list[str] = ["*"]  # Restrict in production
 
-    # Rate Limiting
+    # Limits on logging in and signing up, per IP address
     RATE_LIMIT_ENABLED: bool = True
-    RATE_LIMIT_PER_MINUTE: int = 60
+
+    # Limits on AI use in any 24 hours. A site-wide "job" is writing the questions
+    # for one interview or scoring one; each kind has its own count.
+    INTERVIEWS_PER_USER_PER_DAY: int = 5
+    AI_JOBS_PER_DAY: int = 100
 
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://postgres:0000@localhost:5432/interview_prep"
@@ -131,6 +135,21 @@ class Settings(BaseSettings):
         if v not in valid_envs:
             raise ValueError(f"ENVIRONMENT must be one of {valid_envs}")
         return v
+
+    def production_problems(self) -> list[str]:
+        """List what makes these settings unsafe or unusable in production."""
+        problems = []
+        if "SECRET_KEY" not in self.model_fields_set or self.SECRET_KEY.startswith(
+            ("change-me", "your-secret-key")
+        ):
+            problems.append("SECRET_KEY must be set to your own random value")
+        if self.DEBUG:
+            problems.append("DEBUG must be off")
+        if self.DEFAULT_LLM_PROVIDER == "fake":
+            problems.append("DEFAULT_LLM_PROVIDER must be a real AI provider, not fake")
+        elif not getattr(self, f"{self.DEFAULT_LLM_PROVIDER.upper()}_API_KEY"):
+            problems.append(f"{self.DEFAULT_LLM_PROVIDER.upper()}_API_KEY is empty")
+        return problems
 
     def is_production(self) -> bool:
         """Check if running in production."""

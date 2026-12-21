@@ -1,64 +1,80 @@
-# Deployment Guide
+# Deployment
 
-## Prerequisites
+Everything runs on one server with `docker-compose.prod.yml`:
 
-- Docker & Docker Compose
-- Domain name (for production)
-- SSL certificate (or use Let's Encrypt)
+- **web**: Caddy. Serves the built app, passes `/api` on, and gets the HTTPS certificate by itself.
+- **backend**: FastAPI. Updates the database tables each time it starts.
+- **db**: PostgreSQL. Not reachable from outside.
 
-## Development Deployment
+## You need
 
-```bash
-# Start all services
-docker-compose up -d
+- A Linux server with Docker and about 2 GB of memory
+- A domain whose DNS points to the server, with ports 80 and 443 open
+- An Anthropic or OpenAI API key
 
-# View logs
-docker-compose logs -f
+Set a monthly spending limit in your AI provider's console too. The app's own limits count
+requests, not money.
 
-# Stop services
-docker-compose down
-```
-
-## Production Deployment
-
-### 1. Environment Configuration
-
-Copy and configure environment files:
+## First time
 
 ```bash
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
+git clone https://github.com/Bajidaan/interview-prep-platform.git
+cd interview-prep-platform
+cp .env.production.example .env
+nano .env    # fill in the domain, both secrets and the AI key
+docker compose -f docker-compose.prod.yml up -d --build --wait
 ```
 
-Update all sensitive values:
-- `SECRET_KEY`: Generate secure random string
-- `DATABASE_URL`: Production database URL
-- `OPENAI_API_KEY`: Your OpenAI API key
-- `ANTHROPIC_API_KEY`: Your Anthropic API key
+Open your domain, create an account and run one interview.
 
-### 2. Database Migration
+If something is missing, the backend does not start. The reason is in its log:
 
 ```bash
-docker-compose exec backend alembic upgrade head
+docker compose -f docker-compose.prod.yml logs backend
 ```
 
-### 3. SSL/TLS Setup
+## Update
 
-Use Let's Encrypt with certbot or your preferred certificate provider.
+Make a backup first, then:
 
-### 4. Monitoring
+```bash
+git pull
+docker compose -f docker-compose.prod.yml up -d --build --wait
+```
 
-- **Health Check**: GET `/health`
-- **Logs**: Docker logs
+## Back up and restore
 
-## Scaling
+```bash
+docker compose -f docker-compose.prod.yml exec -T db \
+  pg_dump -U interview_user -Fc interview_prep > backup.dump
+```
 
-### Horizontal Scaling
+Keep copies on another machine. This restore replaces the current data:
 
-- Backend: Add more Uvicorn workers or containers
-- Frontend: CDN + multiple instances
+```bash
+docker compose -f docker-compose.prod.yml stop backend
+docker compose -f docker-compose.prod.yml exec -T db \
+  pg_restore -U interview_user -d interview_prep --clean --if-exists < backup.dump
+docker compose -f docker-compose.prod.yml start backend
+```
 
-### Database Scaling
+## Limits
 
-- Read replicas for queries
-- Connection pooling (PgBouncer)
+| What | Default | Setting |
+|---|---|---|
+| Interviews per user in 24 hours | 5 | `INTERVIEWS_PER_USER_PER_DAY` |
+| Requests to write questions, all users, in 24 hours | 100 | `AI_JOBS_PER_DAY` |
+| Requests to score, all users, in 24 hours | 100 | `AI_JOBS_PER_DAY` |
+| Logins per IP address and minute | 10 | in `backend/app/api/v1/auth.py` |
+| Sign-ups per IP address and hour | 10 | in `backend/app/api/v1/auth.py` |
+
+After changing `.env`, run the `up` command again.
+
+Login and sign-up counts are kept in memory, so the backend must stay a single process. If
+something else sits in front of Caddy, such as Cloudflare, all visitors share its address until
+`trusted_proxies` is set in `frontend/Caddyfile`.
+
+## Not built yet
+
+- Emails, so nobody can reset a forgotten password by themselves
+- Monitoring. `GET /health` answers while the backend is running

@@ -60,6 +60,13 @@ export interface InterviewCreate {
     difficulty_level?: number;
 }
 
+/** How many more interviews the user can set up now */
+export interface Allowance {
+    remaining: number;
+    /** Set when nothing remains */
+    reason: string | null;
+}
+
 export interface InterviewUpdate {
     title?: string;
     notes?: string;

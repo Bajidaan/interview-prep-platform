@@ -143,7 +143,8 @@ class TestSettings:
         settings = Settings()
 
         assert settings.RATE_LIMIT_ENABLED is True
-        assert settings.RATE_LIMIT_PER_MINUTE == 60
+        assert settings.INTERVIEWS_PER_USER_PER_DAY == 5
+        assert settings.AI_JOBS_PER_DAY == 100
 
     def test_session_security_configuration(self):
         """Test session security configuration."""
@@ -206,6 +207,24 @@ class TestGetSettings:
 
 class TestConfigurationSecurity:
     """Test security-related configuration."""
+
+    def test_production_problems(self):
+        """Unsafe production settings are all named."""
+        example = "change-me-to-a-random-string-of-32-characters-or-more"
+        unsafe = Settings(SECRET_KEY=example, DEBUG=True, DEFAULT_LLM_PROVIDER="fake")
+        assert len(unsafe.production_problems()) == 3
+        no_key = Settings(
+            SECRET_KEY="r" * 40, DEBUG=False, DEFAULT_LLM_PROVIDER="anthropic", ANTHROPIC_API_KEY=""
+        )
+        assert no_key.production_problems() == ["ANTHROPIC_API_KEY is empty"]
+        no_key.ANTHROPIC_API_KEY = "test"
+        assert no_key.production_problems() == []
+
+    def test_production_needs_a_secret_key(self, monkeypatch):
+        """A key made up at startup would log everybody out on each restart."""
+        monkeypatch.delenv("SECRET_KEY", raising=False)
+        problems = Settings(_env_file=None).production_problems()
+        assert any("SECRET_KEY" in p for p in problems)
 
     def test_production_security_settings(self):
         """Test that production environment has secure defaults."""

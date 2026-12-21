@@ -314,12 +314,14 @@ class PaymentServiceError(ExternalServiceError):
 class RateLimitError(AppException):
     """Raised when rate limit is exceeded."""
 
-    def __init__(self, retry_after: int | None = None):
-        message = "Rate limit exceeded"
+    def __init__(self, retry_after: int | None = None, message: str | None = None):
         details = {}
         if retry_after:
-            message += f". Retry after {retry_after} seconds"
             details["retry_after"] = retry_after
+        if message is None:
+            message = "Rate limit exceeded"
+            if retry_after:
+                message += f". Retry after {retry_after} seconds"
         super().__init__(message, status_code=429, details=details)
 
 

@@ -22,7 +22,7 @@ Practise job interviews: get questions tailored to a role, answer them, and rece
 ### Prerequisites
 - Docker & Docker Compose
 - Python 3.11+
-- Node.js 18+
+- Node.js 22+
 
 ### Development Setup
 
@@ -40,7 +40,7 @@ cp frontend/.env.example frontend/.env
 
 3. Start with Docker Compose:
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
    This also creates or updates the database tables.
@@ -68,6 +68,10 @@ npm install
 npm run dev
 ```
 
+### Put it online
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ### Tests
 
 ```bash
@@ -82,7 +86,6 @@ npm run lint       # in frontend/
 interview-prep-platform/
 ├── backend/          # FastAPI Python backend
 ├── frontend/         # React TypeScript frontend
-├── infrastructure/   # Nginx config
 ├── docs/             # Documentation
 └── .github/          # CI/CD workflows
 ```

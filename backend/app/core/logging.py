@@ -26,6 +26,7 @@ def setup_logging() -> None:
         format=log_format,
         level="DEBUG" if settings.DEBUG else "INFO",
         colorize=True,
+        diagnose=settings.DEBUG,  # prints variables, which can be private
     )
 
     # File handler for production
@@ -37,6 +38,7 @@ def setup_logging() -> None:
             compression="gz",
             format=log_format,
             level="INFO",
+            diagnose=False,
         )
 
 

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -24,6 +24,14 @@ export default function NewInterviewPage() {
     const [level, setLevel] = useState(previous?.difficulty_level ?? 6);
     const tooLong = description.length > MAX_DESCRIPTION;
 
+    // If this fails the form still works, and the server checks the limit anyway
+    const { data: allowance } = useQuery({
+        queryKey: interviewKeys.allowance,
+        queryFn: interviewsApi.allowance,
+        refetchOnMount: 'always',
+    });
+    const noneLeft = allowance?.remaining === 0;
+
     const creation = useMutation({
         mutationFn: () =>
             interviewsApi.create({
@@ -37,11 +45,12 @@ export default function NewInterviewPage() {
             queryClient.setQueryData(interviewKeys.detail(interview.id), interview);
             void queryClient.invalidateQueries({ queryKey: interviewKeys.list });
         },
+        onSettled: () => queryClient.invalidateQueries({ queryKey: interviewKeys.allowance }),
     });
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        if (tooLong) return;
+        if (tooLong || noneLeft) return;
         // Passed here, not above, so that it only runs if the user is still on this page
         creation.mutate(undefined, {
             onSuccess: (interview) => navigate(`/interviews/${interview.id}`, { replace: true }),
@@ -67,6 +76,11 @@ export default function NewInterviewPage() {
                 Five questions, answered in writing. The more you say about the job, the closer the
                 questions get.
             </p>
+            {noneLeft && (
+                <div className="mt-6">
+                    <Message kind="notice">{allowance.reason}</Message>
+                </div>
+            )}
 
             <div className="mt-8 space-y-7">
                 <div className="grid gap-x-5 gap-y-7 sm:grid-cols-2">
@@ -168,10 +182,23 @@ export default function NewInterviewPage() {
             </div>
 
             <div className="mt-9 space-y-5">
-                {creation.error && <Message>{creation.error.message}</Message>}
-                <button type="submit" className="btn-primary w-full sm:w-auto" disabled={tooLong}>
-                    Write my questions
-                </button>
+                {creation.error && !noneLeft && <Message>{creation.error.message}</Message>}
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                    <button
+                        type="submit"
+                        className="btn-primary w-full sm:w-auto"
+                        disabled={tooLong || noneLeft}
+                    >
+                        Write my questions
+                    </button>
+                    {allowance && !noneLeft && allowance.remaining <= 2 && (
+                        <p className="text-ink-soft">
+                            {allowance.remaining === 1
+                                ? 'This is your last interview for now.'
+                                : 'You have 2 interviews left for now.'}
+                        </p>
+                    )}
+                </div>
             </div>
         </form>
     );

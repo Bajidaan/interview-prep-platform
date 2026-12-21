@@ -37,6 +37,12 @@ calculated in code: 50% content, 25% communication, 25% structure. Skipped quest
 If scoring fails, the interview returns to `in_progress` and can be scored again. If the server
 stops during scoring, it can be scored again after 10 minutes.
 
+### Usage limits
+
+`services/usage_limits.py` adds a row to `ai_usage` before each AI job and counts the rows of the
+last 24 hours, per user and for everyone. The rows stay when interviews or users are deleted.
+`core/rate_limit.py` slows down logins and sign-ups per IP address.
+
 ## Technology Stack
 
 ### Backend

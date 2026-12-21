@@ -18,9 +18,12 @@ async def handle_app_exception(request: Request, exc: AppException) -> JSONRespo
     if exc.status_code == 500:
         logger.opt(exception=exc).error(f"{request.method} {request.url.path} failed")
         return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+    retry_after = exc.details.get("retry_after")
+    headers = {"Retry-After": str(retry_after)} if retry_after else None
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.message, "details": exc.details},
+        headers=headers,
     )
 
 
