@@ -3,30 +3,27 @@
 Tests authentication endpoint functionality and responses.
 """
 
-import pytest
-from unittest.mock import patch, AsyncMock, MagicMock
+from datetime import UTC
+from unittest.mock import MagicMock
 from uuid import uuid4
+
+import pytest
 
 
 class TestAuthEndpointFunctionality:
     """Test authentication endpoint functionality."""
-    
+
     def test_auth_schemas_exist(self):
         """Test that auth schemas exist."""
         from app.schemas.auth import (
             LoginRequest,
-            RegisterRequest,
             TokenResponse,
-            RefreshTokenRequest,
-            PasswordResetRequest,
-            PasswordResetConfirm,
-            PasswordResetResponse,
         )
-        
+
         # Verify schemas can be instantiated
         login_req = LoginRequest(email="test@example.com", password="password123")
         assert login_req.email == "test@example.com"
-        
+
         token_res = TokenResponse(
             access_token="token",
             refresh_token="refresh",
@@ -34,11 +31,11 @@ class TestAuthEndpointFunctionality:
             expires_in=1800
         )
         assert token_res.token_type == "bearer"
-    
+
     def test_register_request_validation(self):
         """Test registration request validation."""
         from app.schemas.auth import RegisterRequest
-        
+
         # Valid request
         valid_req = RegisterRequest(
             email="test@example.com",
@@ -47,7 +44,7 @@ class TestAuthEndpointFunctionality:
             full_name="Test User"
         )
         assert valid_req.email == "test@example.com"
-        
+
         # Test validation - passwords don't match
         with pytest.raises(ValueError):
             RegisterRequest(
@@ -56,59 +53,61 @@ class TestAuthEndpointFunctionality:
                 password_confirm="DifferentPass123!",
                 full_name="Test User"
             )
-    
+
     def test_login_request_validation(self):
         """Test login request validation."""
-        from app.schemas.auth import LoginRequest
         from pydantic import ValidationError
-        
+
+        from app.schemas.auth import LoginRequest
+
         # Valid request
         valid_req = LoginRequest(
             email="test@example.com",
             password="password123"
         )
         assert valid_req.email == "test@example.com"
-        
+
         # Invalid email format
         with pytest.raises(ValidationError):
             LoginRequest(
                 email="not-an-email",
                 password="password123"
             )
-    
+
     def test_token_response_structure(self):
         """Test token response structure."""
         from app.schemas.auth import TokenResponse
-        
+
         token = TokenResponse(
             access_token="access_token_value",
             refresh_token="refresh_token_value",
             token_type="bearer",
             expires_in=1800
         )
-        
+
         assert token.access_token == "access_token_value"
         assert token.refresh_token == "refresh_token_value"
         assert token.token_type == "bearer"
         assert token.expires_in == 1800
-    
+
     def test_password_reset_request_validation(self):
         """Test password reset request validation."""
-        from app.schemas.auth import PasswordResetRequest
         from pydantic import ValidationError
-        
+
+        from app.schemas.auth import PasswordResetRequest
+
         # Valid request
         valid_req = PasswordResetRequest(email="test@example.com")
         assert valid_req.email == "test@example.com"
-        
+
         # Invalid email
         with pytest.raises(ValidationError):
             PasswordResetRequest(email="not-an-email")
-    
+
     def test_password_reset_confirm_validation(self):
         """Test password reset confirm validation."""
         from app.schemas.auth import PasswordResetConfirm
-        
+
         # Valid request
         valid_req = PasswordResetConfirm(
             token="reset_token",
@@ -116,7 +115,7 @@ class TestAuthEndpointFunctionality:
             new_password_confirm="NewSecurePass123!"
         )
         assert valid_req.token == "reset_token"
-        
+
         # Passwords don't match
         with pytest.raises(ValueError):
             PasswordResetConfirm(
@@ -124,22 +123,23 @@ class TestAuthEndpointFunctionality:
                 new_password="NewSecurePass123!",
                 new_password_confirm="DifferentPass123!"
             )
-    
+
     def test_refresh_token_request_validation(self):
         """Test refresh token request validation."""
         from app.schemas.auth import RefreshTokenRequest
-        
+
         req = RefreshTokenRequest(refresh_token="my_refresh_token")
         assert req.refresh_token == "my_refresh_token"
-    
+
     def test_auth_service_integration(self):
         """Test AuthService can be used with mocked session."""
-        from app.services.auth import AuthService
         from sqlalchemy.ext.asyncio import AsyncSession
-        
+
+        from app.services.auth import AuthService
+
         # Create mock session
         mock_session = MagicMock(spec=AsyncSession)
-        
+
         # Create service
         auth_service = AuthService(mock_session)
         assert auth_service is not None
@@ -148,14 +148,14 @@ class TestAuthEndpointFunctionality:
         assert hasattr(auth_service, 'refresh_tokens')
         assert hasattr(auth_service, 'request_password_reset')
         assert hasattr(auth_service, 'reset_password')
-    
+
     def test_user_response_schema(self):
         """Test user response schema."""
-        from app.schemas.user import UserResponse
+        from datetime import datetime
+
         from app.models.user import User
-        from uuid import uuid4
-        from datetime import datetime, timezone
-        
+        from app.schemas.user import UserResponse
+
         user = User(
             id=uuid4(),
             email="test@example.com",
@@ -163,42 +163,42 @@ class TestAuthEndpointFunctionality:
             full_name="Test User",
             is_active=True,
             is_superuser=False,
-            created_at=datetime.now(timezone.utc),
-            updated_at=datetime.now(timezone.utc)
+            created_at=datetime.now(UTC),
+            updated_at=datetime.now(UTC)
         )
-        
+
         user_response = UserResponse.model_validate(user)
         assert user_response.email == "test@example.com"
         assert user_response.full_name == "Test User"
         # Ensure password is not exposed
         assert not hasattr(user_response, 'hashed_password')
-    
+
     def test_all_required_exceptions_exist(self):
         """Test that all required exceptions are defined."""
         from app.core.exceptions import (
             EmailAlreadyExistsError,
+            ExternalServiceError,
             InvalidCredentialsError,
             InvalidTokenError,
             UserNotFoundError,
-            ExternalServiceError,
         )
-        
+
         # Test EmailAlreadyExistsError
         error = EmailAlreadyExistsError(email="test@example.com")
         assert "test@example.com" in str(error.message)
-        
+
         # Test InvalidCredentialsError
         error = InvalidCredentialsError()
         assert error.message is not None
-        
+
         # Test InvalidTokenError
         error = InvalidTokenError()
         assert error.message is not None
-        
+
         # Test UserNotFoundError
         error = UserNotFoundError(identifier="test@example.com")
         assert "test@example.com" in str(error.message)
-        
+
         # Test ExternalServiceError
         error = ExternalServiceError(service="Google", message="API error")
         assert "Google" in str(error.message)
@@ -206,16 +206,16 @@ class TestAuthEndpointFunctionality:
 
 class TestAuthEndpointConfiguration:
     """Test authentication endpoint configuration."""
-    
+
     def test_settings_have_jwt_config(self):
         """Test that settings include JWT configuration."""
         from app.core.config import settings
-        
+
         assert hasattr(settings, 'SECRET_KEY')
         assert hasattr(settings, 'ALGORITHM')
         assert hasattr(settings, 'ACCESS_TOKEN_EXPIRE_MINUTES')
         assert hasattr(settings, 'REFRESH_TOKEN_EXPIRE_DAYS')
-        
+
         # Check values are reasonable
         assert settings.ALGORITHM == "HS256"
         assert settings.ACCESS_TOKEN_EXPIRE_MINUTES > 0

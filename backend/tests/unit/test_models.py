@@ -8,13 +8,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.user import User
+from app.models.analytics import AnalyticsEvent
+from app.models.feedback import Feedback
 from app.models.interview import Interview, InterviewStatus, InterviewType
 from app.models.question import Question, QuestionCategory, QuestionDifficulty
 from app.models.response import Response
-from app.models.feedback import Feedback
-from app.models.analytics import AnalyticsEvent
 from app.models.subscription import Subscription, SubscriptionPlan, SubscriptionStatus
+from app.models.user import User
 
 
 class TestUserModel:

@@ -1,17 +1,15 @@
 """Unit tests for base repository pattern."""
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
 from pydantic import BaseModel
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
 from app.models import User
 from app.repositories.base import BaseRepository
-
 
 # ============================================================================
 # Test Schemas
@@ -36,7 +34,7 @@ class UserUpdate(BaseModel):
 
 class UserRepository(BaseRepository[User, UserCreate, UserUpdate]):
     """Test repository for User model."""
-    
+
     def __init__(self, session: AsyncSession):
         super().__init__(User, session)
 
@@ -87,14 +85,14 @@ class TestCreate:
             full_name="Test User",
             hashed_password="hashed"
         )
-        
+
         # Mock session methods
         mock_session.commit = AsyncMock()
         mock_session.flush = AsyncMock()
         mock_session.refresh = AsyncMock()
-        
-        result = await user_repo.create(user_data)
-        
+
+        await user_repo.create(user_data)
+
         # Verify session methods were called
         mock_session.add.assert_called_once()
         mock_session.commit.assert_called_once()
@@ -108,13 +106,13 @@ class TestCreate:
             "full_name": "Test User",
             "hashed_password": "hashed"
         }
-        
+
         mock_session.commit = AsyncMock()
         mock_session.flush = AsyncMock()
         mock_session.refresh = AsyncMock()
-        
-        result = await user_repo.create(user_data)
-        
+
+        await user_repo.create(user_data)
+
         mock_session.add.assert_called_once()
         mock_session.commit.assert_called_once()
 
@@ -126,12 +124,12 @@ class TestCreate:
             full_name="Test User",
             hashed_password="hashed"
         )
-        
+
         mock_session.flush = AsyncMock()
         mock_session.refresh = AsyncMock()
-        
-        result = await user_repo.create(user_data, commit=False)
-        
+
+        await user_repo.create(user_data, commit=False)
+
         mock_session.add.assert_called_once()
         mock_session.flush.assert_called_once()
         # Commit should not be called
@@ -145,11 +143,11 @@ class TestCreate:
             full_name="Test User",
             hashed_password="hashed"
         )
-        
+
         mock_session.commit = AsyncMock()
-        
-        result = await user_repo.create(user_data, refresh=False)
-        
+
+        await user_repo.create(user_data, refresh=False)
+
         mock_session.add.assert_called_once()
         mock_session.commit.assert_called_once()
         # Refresh should not be called
@@ -162,14 +160,14 @@ class TestCreate:
             UserCreate(email=f"user{i}@example.com", full_name=f"User {i}", hashed_password="hashed")
             for i in range(3)
         ]
-        
+
         mock_session.commit = AsyncMock()
-        
-        results = await user_repo.create_many(users_data)
-        
+
+        await user_repo.create_many(users_data)
+
         mock_session.add_all.assert_called_once()
         mock_session.commit.assert_called_once()
-        
+
         # Verify add_all was called with list of 3 items
         call_args = mock_session.add_all.call_args[0][0]
         assert len(call_args) == 3
@@ -186,9 +184,9 @@ class TestRead:
     async def test_get_by_id(self, user_repo, mock_session, sample_user):
         """Test getting a record by ID."""
         mock_session.get = AsyncMock(return_value=sample_user)
-        
+
         result = await user_repo.get(sample_user.id)
-        
+
         assert result == sample_user
         mock_session.get.assert_called_once_with(User, sample_user.id)
 
@@ -196,28 +194,28 @@ class TestRead:
     async def test_get_by_id_not_found(self, user_repo, mock_session):
         """Test getting a non-existent record."""
         mock_session.get = AsyncMock(return_value=None)
-        
+
         result = await user_repo.get(uuid4())
-        
+
         assert result is None
 
     @pytest.mark.asyncio
     async def test_get_or_404_found(self, user_repo, mock_session, sample_user):
         """Test get_or_404 when record exists."""
         mock_session.get = AsyncMock(return_value=sample_user)
-        
+
         result = await user_repo.get_or_404(sample_user.id)
-        
+
         assert result == sample_user
 
     @pytest.mark.asyncio
     async def test_get_or_404_not_found(self, user_repo, mock_session):
         """Test get_or_404 when record doesn't exist."""
         mock_session.get = AsyncMock(return_value=None)
-        
+
         with pytest.raises(NotFoundError) as exc_info:
             await user_repo.get_or_404(uuid4())
-        
+
         assert "User" in str(exc_info.value)
 
     @pytest.mark.asyncio
@@ -227,9 +225,9 @@ class TestRead:
         mock_result = MagicMock()
         mock_result.scalar_one_or_none.return_value = sample_user
         mock_session.execute = AsyncMock(return_value=mock_result)
-        
+
         result = await user_repo.get_by(email="test@example.com")
-        
+
         assert result == sample_user
         mock_session.execute.assert_called_once()
 
@@ -240,16 +238,16 @@ class TestRead:
             User(id=uuid4(), email=f"user{i}@example.com", hashed_password="hashed", full_name=f"User {i}")
             for i in range(5)
         ]
-        
+
         # Mock execute result
         mock_scalars = MagicMock()
         mock_scalars.all.return_value = users
         mock_result = MagicMock()
         mock_result.scalars.return_value = mock_scalars
         mock_session.execute = AsyncMock(return_value=mock_result)
-        
+
         results = await user_repo.get_multi(skip=0, limit=10)
-        
+
         assert len(results) == 5
         mock_session.execute.assert_called_once()
 
@@ -261,9 +259,9 @@ class TestRead:
         mock_result = MagicMock()
         mock_result.scalars.return_value = mock_scalars
         mock_session.execute = AsyncMock(return_value=mock_result)
-        
-        results = await user_repo.get_multi(is_active=True)
-        
+
+        await user_repo.get_multi(is_active=True)
+
         mock_session.execute.assert_called_once()
 
     @pytest.mark.asyncio
@@ -273,15 +271,15 @@ class TestRead:
             User(id=uuid4(), email=f"user{i}@example.com", hashed_password="hashed", full_name=f"User {i}")
             for i in range(3)
         ]
-        
+
         mock_scalars = MagicMock()
         mock_scalars.all.return_value = users
         mock_result = MagicMock()
         mock_result.scalars.return_value = mock_scalars
         mock_session.execute = AsyncMock(return_value=mock_result)
-        
+
         results = await user_repo.get_all()
-        
+
         assert len(results) == 3
 
     @pytest.mark.asyncio
@@ -290,9 +288,9 @@ class TestRead:
         mock_result = MagicMock()
         mock_result.scalar.return_value = 42
         mock_session.execute = AsyncMock(return_value=mock_result)
-        
+
         count = await user_repo.count()
-        
+
         assert count == 42
 
     @pytest.mark.asyncio
@@ -301,9 +299,9 @@ class TestRead:
         mock_result = MagicMock()
         mock_result.scalar.return_value = 10
         mock_session.execute = AsyncMock(return_value=mock_result)
-        
+
         count = await user_repo.count(is_active=True)
-        
+
         assert count == 10
 
     @pytest.mark.asyncio
@@ -312,9 +310,9 @@ class TestRead:
         mock_result = MagicMock()
         mock_result.scalar.return_value = 1
         mock_session.execute = AsyncMock(return_value=mock_result)
-        
+
         exists = await user_repo.exists(email="test@example.com")
-        
+
         assert exists is True
 
     @pytest.mark.asyncio
@@ -323,9 +321,9 @@ class TestRead:
         mock_result = MagicMock()
         mock_result.scalar.return_value = 0
         mock_session.execute = AsyncMock(return_value=mock_result)
-        
+
         exists = await user_repo.exists(email="nonexistent@example.com")
-        
+
         assert exists is False
 
 
@@ -340,13 +338,13 @@ class TestUpdate:
     async def test_update_with_schema(self, user_repo, mock_session, sample_user):
         """Test updating with Pydantic schema."""
         update_data = UserUpdate(full_name="Updated Name")
-        
+
         mock_session.commit = AsyncMock()
         mock_session.flush = AsyncMock()
         mock_session.refresh = AsyncMock()
-        
-        result = await user_repo.update(db_obj=sample_user, obj_in=update_data)
-        
+
+        await user_repo.update(db_obj=sample_user, obj_in=update_data)
+
         assert sample_user.full_name == "Updated Name"
         mock_session.add.assert_called_once_with(sample_user)
         mock_session.commit.assert_called_once()
@@ -355,24 +353,24 @@ class TestUpdate:
     async def test_update_with_dict(self, user_repo, mock_session, sample_user):
         """Test updating with dictionary."""
         update_data = {"full_name": "Updated Name"}
-        
+
         mock_session.commit = AsyncMock()
         mock_session.refresh = AsyncMock()
-        
-        result = await user_repo.update(db_obj=sample_user, obj_in=update_data)
-        
+
+        await user_repo.update(db_obj=sample_user, obj_in=update_data)
+
         assert sample_user.full_name == "Updated Name"
 
     @pytest.mark.asyncio
     async def test_update_without_commit(self, user_repo, mock_session, sample_user):
         """Test updating without committing."""
         update_data = UserUpdate(full_name="Updated Name")
-        
+
         mock_session.flush = AsyncMock()
         mock_session.refresh = AsyncMock()
-        
-        result = await user_repo.update(db_obj=sample_user, obj_in=update_data, commit=False)
-        
+
+        await user_repo.update(db_obj=sample_user, obj_in=update_data, commit=False)
+
         mock_session.flush.assert_called_once()
         mock_session.commit.assert_not_called()
 
@@ -382,10 +380,10 @@ class TestUpdate:
         mock_session.get = AsyncMock(return_value=sample_user)
         mock_session.commit = AsyncMock()
         mock_session.refresh = AsyncMock()
-        
+
         update_data = UserUpdate(full_name="Updated Name")
         result = await user_repo.update_by_id(sample_user.id, update_data)
-        
+
         assert result is not None
         assert result.full_name == "Updated Name"
 
@@ -393,10 +391,10 @@ class TestUpdate:
     async def test_update_by_id_not_found(self, user_repo, mock_session):
         """Test updating by ID when record doesn't exist."""
         mock_session.get = AsyncMock(return_value=None)
-        
+
         update_data = UserUpdate(full_name="Updated Name")
         result = await user_repo.update_by_id(uuid4(), update_data)
-        
+
         assert result is None
 
 
@@ -412,9 +410,9 @@ class TestDelete:
         """Test deleting a record."""
         mock_session.delete = AsyncMock()
         mock_session.commit = AsyncMock()
-        
+
         result = await user_repo.delete(db_obj=sample_user)
-        
+
         assert result == sample_user
         mock_session.delete.assert_called_once_with(sample_user)
         mock_session.commit.assert_called_once()
@@ -424,9 +422,9 @@ class TestDelete:
         """Test deleting without committing."""
         mock_session.delete = AsyncMock()
         mock_session.flush = AsyncMock()
-        
-        result = await user_repo.delete(db_obj=sample_user, commit=False)
-        
+
+        await user_repo.delete(db_obj=sample_user, commit=False)
+
         mock_session.delete.assert_called_once()
         mock_session.flush.assert_called_once()
         mock_session.commit.assert_not_called()
@@ -437,9 +435,9 @@ class TestDelete:
         mock_session.get = AsyncMock(return_value=sample_user)
         mock_session.delete = AsyncMock()
         mock_session.commit = AsyncMock()
-        
+
         result = await user_repo.delete_by_id(sample_user.id)
-        
+
         assert result == sample_user
         mock_session.delete.assert_called_once()
 
@@ -447,9 +445,9 @@ class TestDelete:
     async def test_delete_by_id_not_found(self, user_repo, mock_session):
         """Test deleting by ID when record doesn't exist."""
         mock_session.get = AsyncMock(return_value=None)
-        
+
         result = await user_repo.delete_by_id(uuid4())
-        
+
         assert result is None
         mock_session.delete.assert_not_called()
 
@@ -460,15 +458,15 @@ class TestDelete:
             User(id=uuid4(), email=f"user{i}@example.com", hashed_password="hashed", full_name=f"User {i}")
             for i in range(3)
         ]
-        
+
         # Mock get to return users
         mock_session.get = AsyncMock(side_effect=users)
         mock_session.delete = AsyncMock()
         mock_session.commit = AsyncMock()
-        
+
         ids = [user.id for user in users]
         count = await user_repo.delete_many(ids)
-        
+
         assert count == 3
         assert mock_session.delete.call_count == 3
 
@@ -487,21 +485,21 @@ class TestPagination:
             User(id=uuid4(), email=f"user{i}@example.com", hashed_password="hashed", full_name=f"User {i}")
             for i in range(10)
         ]
-        
+
         # Mock count
         mock_count_result = MagicMock()
         mock_count_result.scalar.return_value = 25
-        
+
         # Mock get_multi
         mock_items_scalars = MagicMock()
         mock_items_scalars.all.return_value = users
         mock_items_result = MagicMock()
         mock_items_result.scalars.return_value = mock_items_scalars
-        
+
         mock_session.execute = AsyncMock(side_effect=[mock_count_result, mock_items_result])
-        
+
         result = await user_repo.paginate(page=1, page_size=10)
-        
+
         assert result["page"] == 1
         assert result["page_size"] == 10
         assert result["total"] == 25
@@ -516,17 +514,17 @@ class TestPagination:
         # Mock count
         mock_count_result = MagicMock()
         mock_count_result.scalar.return_value = 25
-        
+
         # Mock get_multi
         mock_items_scalars = MagicMock()
         mock_items_scalars.all.return_value = []
         mock_items_result = MagicMock()
         mock_items_result.scalars.return_value = mock_items_scalars
-        
+
         mock_session.execute = AsyncMock(side_effect=[mock_count_result, mock_items_result])
-        
+
         result = await user_repo.paginate(page=2, page_size=10)
-        
+
         assert result["page"] == 2
         assert result["has_next"] is True
         assert result["has_prev"] is True
@@ -537,17 +535,17 @@ class TestPagination:
         # Mock count
         mock_count_result = MagicMock()
         mock_count_result.scalar.return_value = 25
-        
+
         # Mock get_multi
         mock_items_scalars = MagicMock()
         mock_items_scalars.all.return_value = []
         mock_items_result = MagicMock()
         mock_items_result.scalars.return_value = mock_items_scalars
-        
+
         mock_session.execute = AsyncMock(side_effect=[mock_count_result, mock_items_result])
-        
+
         result = await user_repo.paginate(page=3, page_size=10)
-        
+
         assert result["page"] == 3
         assert result["has_next"] is False
         assert result["has_prev"] is True
@@ -558,18 +556,18 @@ class TestPagination:
         # Mock count
         mock_count_result = MagicMock()
         mock_count_result.scalar.return_value = 10
-        
+
         # Mock get_multi
         mock_items_scalars = MagicMock()
         mock_items_scalars.all.return_value = []
         mock_items_result = MagicMock()
         mock_items_result.scalars.return_value = mock_items_scalars
-        
+
         mock_session.execute = AsyncMock(side_effect=[mock_count_result, mock_items_result])
-        
+
         # Page 0 should be corrected to 1
         result = await user_repo.paginate(page=0, page_size=10)
-        
+
         assert result["page"] == 1
 
     @pytest.mark.asyncio
@@ -578,18 +576,18 @@ class TestPagination:
         # Mock count
         mock_count_result = MagicMock()
         mock_count_result.scalar.return_value = 10
-        
+
         # Mock get_multi
         mock_items_scalars = MagicMock()
         mock_items_scalars.all.return_value = []
         mock_items_result = MagicMock()
         mock_items_result.scalars.return_value = mock_items_scalars
-        
+
         mock_session.execute = AsyncMock(side_effect=[mock_count_result, mock_items_result])
-        
+
         # Page size 200 should be capped at 100
         result = await user_repo.paginate(page=1, page_size=200)
-        
+
         assert result["page_size"] == 100
 
     @pytest.mark.asyncio
@@ -598,17 +596,17 @@ class TestPagination:
         # Mock count
         mock_count_result = MagicMock()
         mock_count_result.scalar.return_value = 0
-        
+
         # Mock get_multi
         mock_items_scalars = MagicMock()
         mock_items_scalars.all.return_value = []
         mock_items_result = MagicMock()
         mock_items_result.scalars.return_value = mock_items_scalars
-        
+
         mock_session.execute = AsyncMock(side_effect=[mock_count_result, mock_items_result])
-        
+
         result = await user_repo.paginate(page=1, page_size=10)
-        
+
         assert result["total"] == 0
         assert result["total_pages"] == 0
         assert len(result["items"]) == 0
@@ -625,35 +623,35 @@ class TestTransactions:
     async def test_commit(self, user_repo, mock_session):
         """Test manual commit."""
         mock_session.commit = AsyncMock()
-        
+
         await user_repo.commit()
-        
+
         mock_session.commit.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_rollback(self, user_repo, mock_session):
         """Test manual rollback."""
         mock_session.rollback = AsyncMock()
-        
+
         await user_repo.rollback()
-        
+
         mock_session.rollback.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_flush(self, user_repo, mock_session):
         """Test manual flush."""
         mock_session.flush = AsyncMock()
-        
+
         await user_repo.flush()
-        
+
         mock_session.flush.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_refresh(self, user_repo, mock_session, sample_user):
         """Test manual refresh."""
         mock_session.refresh = AsyncMock()
-        
+
         result = await user_repo.refresh(sample_user)
-        
+
         assert result == sample_user
         mock_session.refresh.assert_called_once_with(sample_user)

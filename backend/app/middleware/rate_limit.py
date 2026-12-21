@@ -2,7 +2,6 @@
 
 import time
 from collections import defaultdict
-from typing import Callable
 
 from fastapi import Request, status
 from fastapi.responses import JSONResponse

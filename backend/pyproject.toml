@@ -8,6 +8,10 @@ target-version = "py311"
 select = ["E", "F", "I", "N", "W", "UP"]
 ignore = ["E501"]
 
+[tool.ruff.lint.isort]
+# The migrations folder has the same name as the package
+known-third-party = ["alembic"]
+
 [tool.mypy]
 python_version = "3.11"
 strict = true

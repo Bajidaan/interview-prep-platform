@@ -1,6 +1,6 @@
 """Runs an interview: create with questions, save answers, score."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import func, or_, update
@@ -94,7 +94,7 @@ class InterviewService:
         response.transcript = data.answer or None
         response.duration_seconds = data.duration_seconds
         interview.status = InterviewStatus.IN_PROGRESS.value
-        interview.started_at = interview.started_at or datetime.now(timezone.utc)
+        interview.started_at = interview.started_at or datetime.now(UTC)
         await self.session.commit()
         return await self.get(interview_id)
 
@@ -187,7 +187,7 @@ class InterviewService:
         interview.overall_score = round(total / len(interview.responses))
         interview.total_duration_seconds = sum(r.duration_seconds for r in interview.responses)
         interview.status = InterviewStatus.COMPLETED.value
-        interview.completed_at = datetime.now(timezone.utc)
+        interview.completed_at = datetime.now(UTC)
         await self.session.commit()
         return await self.get(interview_id)
 

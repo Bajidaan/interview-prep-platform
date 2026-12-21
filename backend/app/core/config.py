@@ -23,23 +23,23 @@ class Settings(BaseSettings):
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = False
     ENVIRONMENT: Literal["development", "staging", "production"] = "development"
-    
+
     # Security - SECRET_KEY should be at least 32 characters
     SECRET_KEY: str = Field(
         default_factory=lambda: secrets.token_urlsafe(32),
         min_length=32,
         description="Secret key for JWT signing - MUST be changed in production"
     )
-    
+
     # API Configuration
     API_V1_PREFIX: str = "/api/v1"
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:5173"]
     ALLOWED_HOSTS: list[str] = ["*"]  # Restrict in production
-    
+
     # Rate Limiting
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_PER_MINUTE: int = 60
-    
+
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://postgres:0000@localhost:5432/interview_prep"
     DATABASE_POOL_SIZE: int = 5
@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     ALGORITHM: str = "HS256"
-    
+
     # Password Security
     PASSWORD_MIN_LENGTH: int = 8
     PASSWORD_REQUIRE_UPPERCASE: bool = True
@@ -58,12 +58,12 @@ class Settings(BaseSettings):
     PASSWORD_REQUIRE_DIGITS: bool = True
     PASSWORD_REQUIRE_SPECIAL: bool = True
     BCRYPT_ROUNDS: int = 12  # Higher = more secure but slower
-    
+
     # Session Security
     SESSION_COOKIE_SECURE: bool = True  # HTTPS only in production
     SESSION_COOKIE_HTTPONLY: bool = True
     SESSION_COOKIE_SAMESITE: str = "lax"
-    
+
     # AI Providers
     # "fake" returns sample text without an API key; it is refused in production
     DEFAULT_LLM_PROVIDER: Literal["openai", "anthropic", "fake"] = "openai"
@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     # Logging
     LOG_LEVEL: str = "INFO"
     LOG_FORMAT: str = "json"  # json or text
-    
+
     # Email
     SMTP_HOST: str = "localhost"
     SMTP_PORT: int = 587
@@ -84,7 +84,7 @@ class Settings(BaseSettings):
     SMTP_TLS: bool = True
     FROM_EMAIL: str = "noreply@example.com"
     FROM_NAME: str = "Interview Prep Platform"
-    
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def parse_cors_origins(cls, v: Any) -> list[str]:
