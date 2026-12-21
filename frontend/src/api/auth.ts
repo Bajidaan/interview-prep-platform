@@ -1,32 +1,15 @@
-/**
- * Authentication API functions
- */
-
-import { apiClient } from './client';
-import type { AuthResponse, User, Token } from '../types/user';
-
-interface LoginRequest {
-    email: string;
-    password: string;
-}
-
-interface RegisterRequest {
-    email: string;
-    password: string;
-    password_confirm: string;
-    full_name?: string;
-}
+import type { AuthResponse } from '../types/user';
+import { request } from './client';
 
 export const authApi = {
-    login: (data: LoginRequest): Promise<AuthResponse> =>
-        apiClient.post('/api/v1/auth/login', data),
+    login: (email: string, password: string) =>
+        request<AuthResponse>('POST', '/api/v1/auth/login', { email, password }),
 
-    register: (data: RegisterRequest): Promise<AuthResponse> =>
-        apiClient.post('/api/v1/auth/register', data),
-
-    refresh: (refreshToken: string): Promise<Token> =>
-        apiClient.post('/api/v1/auth/refresh', { refresh_token: refreshToken }),
-
-    getCurrentUser: (token: string): Promise<User> =>
-        apiClient.get('/api/v1/users/me', { token }),
+    register: (email: string, password: string, fullName: string) =>
+        request<AuthResponse>('POST', '/api/v1/auth/register', {
+            email,
+            password,
+            password_confirm: password,
+            full_name: fullName.trim() || undefined,
+        }),
 };

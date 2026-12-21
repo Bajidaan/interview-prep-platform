@@ -4,24 +4,27 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
 
-from app.core.security import MAX_PASSWORD_BYTES
+from app.core.security import MAX_PASSWORD_BYTES, validate_password_strength
 from app.schemas.user import UserResponse
 
 
-def _fits_bcrypt(value: str) -> str:
+def _acceptable(value: str) -> str:
+    is_strong, problems = validate_password_strength(value)
+    if not is_strong:
+        raise ValueError(". ".join(problems))
     if len(value.encode()) > MAX_PASSWORD_BYTES:
         raise ValueError(f"Password must be at most {MAX_PASSWORD_BYTES} bytes")
     return value
 
 
-NewPassword = Annotated[str, AfterValidator(_fits_bcrypt)]
+NewPassword = Annotated[str, AfterValidator(_acceptable)]
 
 
 class LoginRequest(BaseModel):
     """Login request schema."""
     
     email: EmailStr = Field(..., description="User email address")
-    password: str = Field(..., min_length=8, description="User password")
+    password: str = Field(..., description="User password")
     
     model_config = {
         "json_schema_extra": {
@@ -39,7 +42,7 @@ class RegisterRequest(BaseModel):
     email: EmailStr = Field(..., description="User email address")
     password: NewPassword = Field(..., min_length=8, description="User password")
     password_confirm: str = Field(..., min_length=8, description="Password confirmation")
-    full_name: str | None = Field(None, description="User's full name")
+    full_name: str | None = Field(None, max_length=255, description="User's full name")
     
     @field_validator("password_confirm")
     @classmethod

@@ -50,6 +50,32 @@ docker-compose up -d
 - Backend API: http://localhost:8000
 - API Docs: http://localhost:8000/docs
 
+### Run without Docker
+
+You need PostgreSQL running and `backend/.env` filled in. Set
+`DEFAULT_LLM_PROVIDER=fake` to try the app without an AI key. The scores are
+then samples, and the results page says so.
+
+Backend, from `backend/` with its virtual environment active:
+```bash
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+```
+
+Frontend, from `frontend/`:
+```bash
+npm install
+npm run dev
+```
+
+### Tests
+
+```bash
+python -m pytest   # in backend/, needs TEST_DATABASE_URL
+npm test           # in frontend/
+npm run lint       # in frontend/
+```
+
 ## Project Structure
 
 ```

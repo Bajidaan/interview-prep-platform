@@ -73,13 +73,21 @@ class TestAuth:
         await register(client, "ada_l@example.com")
 
     async def test_password_too_long_for_bcrypt(self, client):
-        long = "é" * 40  # 40 characters, 80 bytes
+        long = "Aa1!" + "é" * 40  # 44 characters, 84 bytes
         body = {"email": "a@example.com", "password": long, "password_confirm": long}
         assert (await client.post(f"{API}/auth/register", json=body)).status_code == 422
         login = await client.post(
             f"{API}/auth/login", json={"email": "a@example.com", "password": long}
         )
         assert login.status_code == 401
+
+    @pytest.mark.parametrize("weak", ["weakpass1", "NoDigits!!", "NOLOWER1!", "Sh0rt!"])
+    async def test_weak_passwords_are_refused(self, client, weak):
+        body = {"email": "a@example.com", "password": weak, "password_confirm": weak}
+        assert (await client.post(f"{API}/auth/register", json=body)).status_code == 422
+        account = await register(client)
+        token = create_password_reset_token(account["user"]["id"])
+        assert (await self.confirm_reset(client, token, weak)).status_code == 422
 
     async def test_wrong_password_and_unknown_user_look_the_same(self, client):
         await register(client)

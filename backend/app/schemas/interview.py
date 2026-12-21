@@ -36,11 +36,9 @@ class InterviewUpdate(BaseModel):
 
 
 class AnswerSave(BaseModel):
-    """The user's answer to one question."""
+    """The user's answer to one question. Empty text clears it."""
 
-    answer: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10_000)
-    ]
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, max_length=10_000)]
     duration_seconds: int = Field(0, ge=0, le=86_400)
 
 

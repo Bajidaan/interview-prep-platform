@@ -194,7 +194,10 @@ async def test_scoring_interrupted_by_a_crash(client, db_session):
 async def test_needs_an_answer(client):
     headers, interview = await start(client)
     assert (await complete(client, headers, interview)).status_code == 400
-    assert (await answer(client, headers, interview, 1, words=0)).status_code == 422
+    await answer(client, headers, interview, 1)
+    cleared = await answer(client, headers, interview, 1, words=0)
+    assert cleared.json()["questions"][0]["answer"] is None
+    assert (await complete(client, headers, interview)).status_code == 400
     assert (await answer(client, headers, interview, 1, words=5000)).status_code == 422
 
 

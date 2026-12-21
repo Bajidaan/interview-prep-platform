@@ -1,45 +1,35 @@
-import { Routes, Route } from 'react-router-dom';
-import Header from './components/layout/Header';
+import { Link, Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import { usePageTitle } from './hooks/usePageTitle';
+import AuthPage from './pages/AuthPage';
+import HistoryPage from './pages/HistoryPage';
+import InterviewPage from './pages/InterviewPage';
+import NewInterviewPage from './pages/NewInterviewPage';
 
-// Placeholder pages - will be implemented in features/
-const HomePage = () => (
-    <div className="text-center py-20">
-        <h1 className="text-4xl font-bold text-primary-600 mb-4">
-            Welcome to Interview Prep Platform
-        </h1>
-        <p className="text-secondary-600 text-lg">
-            Practice interviews with AI-powered feedback
-        </p>
-    </div>
-);
-
-const DashboardPage = () => (
-    <div className="p-8">
-        <h1 className="text-2xl font-bold mb-4">Dashboard</h1>
-        <p>Your interview practice dashboard</p>
-    </div>
-);
-
-const InterviewPage = () => (
-    <div className="p-8">
-        <h1 className="text-2xl font-bold mb-4">Interview Room</h1>
-        <p>Start your practice interview</p>
-    </div>
-);
-
-function App() {
+function NotFound() {
+    usePageTitle('Page not found');
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-secondary-900">
-            <Header />
-            <main className="container mx-auto px-4 py-8">
-                <Routes>
-                    <Route path="/" element={<HomePage />} />
-                    <Route path="/dashboard" element={<DashboardPage />} />
-                    <Route path="/interview/:id?" element={<InterviewPage />} />
-                </Routes>
-            </main>
+        <div>
+            <h1 className="text-3xl">There is no page here</h1>
+            <p className="mt-2 text-ink-soft">The address may be mistyped or out of date.</p>
+            <Link to="/" className="btn-primary mt-6">
+                Go to your interviews
+            </Link>
         </div>
     );
 }
 
-export default App;
+export default function App() {
+    return (
+        <Routes>
+            <Route path="/login" element={<AuthPage key="login" mode="login" />} />
+            <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+            <Route element={<Layout />}>
+                <Route path="/" element={<HistoryPage />} />
+                <Route path="/interviews/new" element={<NewInterviewPage />} />
+                <Route path="/interviews/:id" element={<InterviewPage />} />
+                <Route path="*" element={<NotFound />} />
+            </Route>
+        </Routes>
+    );
+}

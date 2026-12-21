@@ -1,34 +1,20 @@
-/**
- * Interviews API functions
- */
+import type { AnswerSave, Interview, InterviewCreate, InterviewDetail } from '../types/interview';
+import { request } from './client';
 
-import { apiClient } from './client';
-import type { AnswerSave, Interview, InterviewCreate, InterviewDetail, InterviewUpdate } from '../types/interview';
+const URL = '/api/v1/interviews';
 
 export const interviewsApi = {
-    list: (token: string): Promise<Interview[]> =>
-        apiClient.get('/api/v1/interviews', { token }),
+    list: () => request<Interview[]>('GET', URL),
+    get: (id: string) => request<InterviewDetail>('GET', `${URL}/${id}`),
+    create: (data: InterviewCreate) => request<InterviewDetail>('POST', URL, data),
+    delete: (id: string) => request<void>('DELETE', `${URL}/${id}`),
+    saveAnswer: (id: string, questionId: string, data: AnswerSave) =>
+        request<InterviewDetail>('PUT', `${URL}/${id}/questions/${questionId}/answer`, data),
+    complete: (id: string) => request<InterviewDetail>('POST', `${URL}/${id}/complete`),
+};
 
-    get: (id: string, token: string): Promise<InterviewDetail> =>
-        apiClient.get(`/api/v1/interviews/${id}`, { token }),
-
-    create: (data: InterviewCreate, token: string): Promise<InterviewDetail> =>
-        apiClient.post('/api/v1/interviews', data, { token }),
-
-    update: (id: string, data: InterviewUpdate, token: string): Promise<InterviewDetail> =>
-        apiClient.patch(`/api/v1/interviews/${id}`, data, { token }),
-
-    saveAnswer: (
-        id: string,
-        questionId: string,
-        data: AnswerSave,
-        token: string
-    ): Promise<InterviewDetail> =>
-        apiClient.put(`/api/v1/interviews/${id}/questions/${questionId}/answer`, data, { token }),
-
-    complete: (id: string, token: string): Promise<InterviewDetail> =>
-        apiClient.post(`/api/v1/interviews/${id}/complete`, {}, { token }),
-
-    delete: (id: string, token: string): Promise<void> =>
-        apiClient.delete(`/api/v1/interviews/${id}`, { token }),
+/** Cache keys for TanStack Query */
+export const interviewKeys = {
+    list: ['interviews'] as const,
+    detail: (id: string) => ['interview', id] as const,
 };

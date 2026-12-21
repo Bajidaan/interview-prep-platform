@@ -91,7 +91,7 @@ class InterviewService:
         if response is None or response.interview_id != interview.id:
             raise QuestionNotFoundError(response_id)
 
-        response.transcript = data.answer
+        response.transcript = data.answer or None
         response.duration_seconds = data.duration_seconds
         interview.status = InterviewStatus.IN_PROGRESS.value
         interview.started_at = interview.started_at or datetime.now(timezone.utc)
