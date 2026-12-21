@@ -11,18 +11,12 @@ export function useAuth() {
 
     const loginMutation = useMutation({
         mutationFn: authApi.login,
-        onSuccess: async (tokens) => {
-            const user = await authApi.getCurrentUser(tokens.access_token);
-            setAuth(user, tokens);
-        },
+        onSuccess: ({ user, tokens }) => setAuth(user, tokens),
     });
 
     const registerMutation = useMutation({
         mutationFn: authApi.register,
-        onSuccess: async (tokens) => {
-            const user = await authApi.getCurrentUser(tokens.access_token);
-            setAuth(user, tokens);
-        },
+        onSuccess: ({ user, tokens }) => setAuth(user, tokens),
     });
 
     const { data: currentUser, refetch: refetchUser } = useQuery({

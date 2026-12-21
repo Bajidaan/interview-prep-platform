@@ -91,7 +91,7 @@ class TestUserModel:
         db_session.add(subscription)
 
         await db_session.commit()
-        await db_session.refresh(user)
+        await db_session.refresh(user, ["interviews", "subscription"])
 
         assert len(user.interviews) == 1
         assert user.subscription is not None

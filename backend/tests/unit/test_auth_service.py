@@ -275,7 +275,7 @@ class TestAuthService:
     # =================================================================
     
     @pytest.mark.asyncio
-    @patch('app.services.auth.auth_service.create_access_token')
+    @patch('app.services.auth.auth_service.create_password_reset_token')
     async def test_request_password_reset_success(self, mock_create_token, auth_service, sample_user):
         """Test successful password reset request."""
         # Arrange
@@ -289,10 +289,7 @@ class TestAuthService:
             # Assert
             assert reset_token == "reset_token_123"
             mock_create_token.assert_called_once()
-            # Verify token includes user info
-            call_kwargs = mock_create_token.call_args[1]
-            assert call_kwargs['subject'] == str(sample_user.id)
-            assert call_kwargs['additional_claims']['email'] == sample_user.email
+            assert mock_create_token.call_args.kwargs['subject'] == str(sample_user.id)
     
     @pytest.mark.asyncio
     async def test_request_password_reset_user_not_found(self, auth_service):
@@ -315,7 +312,7 @@ class TestAuthService:
         
         mock_token_data = TokenData(
             sub=str(sample_user.id),
-            type=TokenType.ACCESS,  # Password reset uses access tokens
+            type=TokenType.PASSWORD_RESET,
             exp=datetime.now(timezone.utc) + timedelta(hours=1),
             iat=datetime.now(timezone.utc)
         )
@@ -365,14 +362,13 @@ class TestAuthService:
     @patch('app.services.auth.auth_service.decode_token')
     async def test_reset_password_wrong_token_type(self, mock_decode, auth_service):
         """Test password reset with wrong token type."""
-        # Arrange - password reset tokens are access tokens, so this test is less relevant
-        # But we can test with a refresh token
+        # Arrange
         from app.core.security import TokenType, TokenData
         from datetime import datetime, timezone
         
         mock_token_data = TokenData(
             sub=str(uuid4()),
-            type=TokenType.REFRESH,  # Wrong type for password reset
+            type=TokenType.ACCESS,  # A login token must not reset a password
             exp=datetime.now(timezone.utc) + timedelta(hours=1),
             iat=datetime.now(timezone.utc)
         )

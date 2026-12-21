@@ -11,8 +11,8 @@ from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import Any, Optional
 
+import bcrypt
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
@@ -22,12 +22,8 @@ from app.core.config import settings
 # Password Hashing
 # ============================================================================
 
-# Bcrypt context for password hashing
-pwd_context = CryptContext(
-    schemes=["bcrypt"],
-    deprecated="auto",
-    bcrypt__rounds=settings.BCRYPT_ROUNDS,
-)
+# bcrypt only accepts this many bytes; request schemas reject longer passwords.
+MAX_PASSWORD_BYTES = 72
 
 
 def hash_password(password: str) -> str:
@@ -45,7 +41,8 @@ def hash_password(password: str) -> str:
         >>> verify_password("MySecurePassword123!", hashed)
         True
     """
-    return pwd_context.hash(password)
+    salt = bcrypt.gensalt(rounds=settings.BCRYPT_ROUNDS)
+    return bcrypt.hashpw(password.encode(), salt).decode()
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -66,7 +63,10 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         >>> verify_password("wrongpassword", hashed)
         False
     """
-    return pwd_context.verify(plain_password, hashed_password)
+    password = plain_password.encode()
+    if len(password) > MAX_PASSWORD_BYTES:
+        return False
+    return bcrypt.checkpw(password, hashed_password.encode())
 
 
 def validate_password_strength(password: str) -> tuple[bool, list[str]]:
@@ -227,6 +227,21 @@ def create_refresh_token(
     return encoded_jwt
 
 
+def create_password_reset_token(subject: str) -> str:
+    """Create a one-hour token that can only be used to reset a password."""
+    now = datetime.now(timezone.utc)
+    return jwt.encode(
+        {
+            "sub": subject,
+            "type": TokenType.PASSWORD_RESET.value,
+            "exp": now + timedelta(hours=1),
+            "iat": now,
+        },
+        settings.SECRET_KEY,
+        algorithm=settings.ALGORITHM,
+    )
+
+
 def decode_token(token: str, token_type: Optional[TokenType] = None) -> TokenData:
     """
     Decode and validate a JWT token.
@@ -351,61 +366,6 @@ def create_token_pair(
     return TokenPair(
         access_token=access_token,
         refresh_token=refresh_token,
-    )
-
-
-# ============================================================================
-# Future Authentication Methods (Extensibility)
-# ============================================================================
-
-class AuthProvider(str, Enum):
-    """Supported authentication providers."""
-    LOCAL = "local"  # Email/password
-    GOOGLE = "google"
-    GITHUB = "github"
-    MICROSOFT = "microsoft"
-    # Add more as needed
-
-
-class AuthMethod(BaseModel):
-    """Authentication method metadata."""
-    provider: AuthProvider
-    provider_user_id: Optional[str] = None
-    email: Optional[str] = None
-    is_verified: bool = False
-    metadata: dict[str, Any] = Field(default_factory=dict)
-
-
-# Placeholder for future OAuth implementation
-def create_oauth_token(
-    provider: AuthProvider,
-    provider_user_id: str,
-    user_id: str,
-    email: str,
-) -> str:
-    """
-    Create a token for OAuth-authenticated users.
-    
-    This is a placeholder for future OAuth implementation.
-    
-    Args:
-        provider: OAuth provider (google, github, etc.)
-        provider_user_id: User ID from the OAuth provider
-        user_id: Internal user ID
-        email: User email
-        
-    Returns:
-        JWT access token with OAuth metadata
-    """
-    additional_claims = {
-        "provider": provider.value,
-        "provider_user_id": provider_user_id,
-        "email": email,
-    }
-    
-    return create_access_token(
-        subject=user_id,
-        additional_claims=additional_claims,
     )
 
 

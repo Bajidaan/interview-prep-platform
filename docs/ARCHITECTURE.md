@@ -2,7 +2,8 @@
 
 ## System Architecture
 
-See [architecture.md](../architecture.md) for the complete system architecture diagram.
+The MVP is a React app, one FastAPI service and PostgreSQL. Redis, Celery, S3,
+WebSockets, OAuth and payments were removed until a feature needs them.
 
 ## Universal AI Interface Pattern
 
@@ -48,7 +49,6 @@ response = await provider.chat_async([
 ### Backend
 - FastAPI (Python 3.11+)
 - SQLAlchemy 2.0 (async)
-- Celery + Redis
 - PostgreSQL
 
 ### Frontend

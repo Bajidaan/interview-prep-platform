@@ -11,7 +11,7 @@ extending the base repository with user-specific functionality:
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
@@ -64,8 +64,8 @@ class UserRepository(BaseRepository[User, UserCreate, UserUpdate]):
             >>> if user:
             ...     print(user.full_name)
         """
-        # Use case-insensitive search
-        query = select(User).where(User.email.ilike(email))
+        # Not ilike: "_" and "%" in an email would act as wildcards
+        query = select(User).where(func.lower(User.email) == email.lower())
         result = await self.session.execute(query)
         return result.scalar_one_or_none()
     
@@ -127,7 +127,7 @@ class UserRepository(BaseRepository[User, UserCreate, UserUpdate]):
         hashed_password = hash_password(user_data.password)
         
         # Create user dict without password
-        user_dict = user_data.model_dump(exclude={"password", "password_confirm"})
+        user_dict = user_data.model_dump(exclude={"password"})
         user_dict["hashed_password"] = hashed_password
         
         # Create user

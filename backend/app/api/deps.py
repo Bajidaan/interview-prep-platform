@@ -1,14 +1,15 @@
 """Common API dependencies."""
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jose import JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import decode_token
-from app.core.exceptions import InvalidTokenError
-from app.db.session import get_session
+from app.core.security import TokenType, decode_token
+from app.db.session import get_db
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
 
@@ -18,7 +19,7 @@ security = HTTPBearer()
 
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)],
-    db: Annotated[AsyncSession, Depends(get_session)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> User:
     """Get current authenticated user from JWT token."""
     credentials_exception = HTTPException(
@@ -28,12 +29,11 @@ async def get_current_user(
     )
 
     try:
-        token_data = decode_token(credentials.credentials)
-        user_id: str = token_data.sub
-        if user_id is None:
-            raise credentials_exception
-    except (InvalidTokenError, Exception):
-        raise credentials_exception
+        # Only access tokens: refresh and password reset tokens must not log in.
+        token_data = decode_token(credentials.credentials, TokenType.ACCESS)
+        user_id = UUID(token_data.sub)
+    except (JWTError, ValueError, KeyError) as e:
+        raise credentials_exception from e
 
     user_repo = UserRepository(db)
     user = await user_repo.get(user_id)
@@ -71,4 +71,4 @@ async def get_current_superuser(
 # Type aliases for dependency injection
 CurrentUser = Annotated[User, Depends(get_current_active_user)]
 CurrentSuperuser = Annotated[User, Depends(get_current_superuser)]
-DbSession = Annotated[AsyncSession, Depends(get_session)]
+DbSession = Annotated[AsyncSession, Depends(get_db)]

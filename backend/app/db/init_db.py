@@ -116,7 +116,7 @@ async def seed_questions(session: AsyncSession) -> list[Question]:
     Returns:
         List of created Question objects
     """
-    from app.models.enums import QuestionCategory, QuestionDifficulty
+    from app.models.question import QuestionCategory, QuestionDifficulty
     
     questions_data = [
         {
@@ -195,6 +195,7 @@ async def seed_questions(session: AsyncSession) -> list[Question]:
     
     questions = []
     for data in questions_data:
+        data["ideal_answer_points"] = "\n".join(data["ideal_answer_points"])
         question = Question(**data)
         session.add(question)
         questions.append(question)

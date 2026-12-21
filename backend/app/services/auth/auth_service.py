@@ -7,8 +7,7 @@ This module implements the business logic for:
 - Password reset flow
 """
 
-from datetime import datetime, timedelta
-from typing import Optional, Tuple
+from typing import Tuple
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,9 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.security import (
     create_access_token,
+    create_password_reset_token,
     create_refresh_token,
     verify_password,
-    hash_password,
     decode_token,
 )
 from app.core.exceptions import (
@@ -29,7 +28,7 @@ from app.core.exceptions import (
 )
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
-from app.schemas.user import UserCreate, UserResponse
+from app.schemas.user import UserCreate
 from app.schemas.auth import (
     TokenResponse,
     LoginRequest,
@@ -109,8 +108,7 @@ class AuthService:
         user_create = UserCreate(
             email=register_data.email,
             password=register_data.password,
-            password_confirm=register_data.password_confirm,
-            full_name=register_data.full_name,
+            full_name=register_data.full_name or register_data.email.split("@")[0],
         )
         
         user = await self.user_repo.create_user(user_create, commit=True)
@@ -282,15 +280,7 @@ class AuthService:
             raise UserNotFoundError(identifier=reset_data.email)
         
         # Generate reset token (short-lived, 1 hour)
-        reset_token = create_access_token(
-            subject=str(user.id),
-            expires_delta=timedelta(hours=1),
-            additional_claims={
-                "email": user.email,
-            }
-        )
-        
-        return reset_token
+        return create_password_reset_token(subject=str(user.id))
     
     async def reset_password(
         self,
@@ -330,8 +320,8 @@ class AuthService:
         except Exception as e:
             raise InvalidTokenError(message=f"Invalid reset token: {str(e)}")
         
-        # Validate token type (password reset tokens are access tokens with additional claims)
-        if token_data.type.value != "access":
+        # A login token must never be enough to change a password
+        if token_data.type.value != "password_reset":
             raise InvalidTokenError(message="Not a password reset token")
         
         # Get user ID from token

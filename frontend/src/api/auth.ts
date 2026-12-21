@@ -3,7 +3,7 @@
  */
 
 import { apiClient } from './client';
-import type { User, Token } from '../types/user';
+import type { AuthResponse, User, Token } from '../types/user';
 
 interface LoginRequest {
     email: string;
@@ -13,14 +13,15 @@ interface LoginRequest {
 interface RegisterRequest {
     email: string;
     password: string;
-    full_name: string;
+    password_confirm: string;
+    full_name?: string;
 }
 
 export const authApi = {
-    login: (data: LoginRequest): Promise<Token> =>
+    login: (data: LoginRequest): Promise<AuthResponse> =>
         apiClient.post('/api/v1/auth/login', data),
 
-    register: (data: RegisterRequest): Promise<Token> =>
+    register: (data: RegisterRequest): Promise<AuthResponse> =>
         apiClient.post('/api/v1/auth/register', data),
 
     refresh: (refreshToken: string): Promise<Token> =>

@@ -4,7 +4,7 @@ import secrets
 from functools import lru_cache
 from typing import Any, Literal
 
-from pydantic import Field, field_validator, validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -46,10 +46,6 @@ class Settings(BaseSettings):
     DATABASE_MAX_OVERFLOW: int = 10
     DATABASE_ECHO: bool = False  # Set to True for SQL debugging
 
-    # Redis
-    REDIS_URL: str = "redis://localhost:6379/0"
-    REDIS_CACHE_TTL: int = 300  # 5 minutes default cache
-
     # JWT Authentication
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
@@ -68,19 +64,6 @@ class Settings(BaseSettings):
     SESSION_COOKIE_HTTPONLY: bool = True
     SESSION_COOKIE_SAMESITE: str = "lax"
     
-    # OAuth2 / Social Auth (Future extensibility)
-    GOOGLE_CLIENT_ID: str = ""
-    GOOGLE_CLIENT_SECRET: str = ""
-    GOOGLE_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/oauth/google/callback"
-    
-    GITHUB_CLIENT_ID: str = ""
-    GITHUB_CLIENT_SECRET: str = ""
-    GITHUB_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/oauth/github/callback"
-    
-    # Multi-Factor Authentication (Future extensibility)
-    MFA_ENABLED: bool = False
-    MFA_ISSUER_NAME: str = "Interview Prep Platform"
-    
     # AI Providers (Universal AI Interface)
     DEFAULT_LLM_PROVIDER: str = "openai"
     OPENAI_API_KEY: str = ""
@@ -89,20 +72,7 @@ class Settings(BaseSettings):
     ANTHROPIC_API_KEY: str = ""
     ANTHROPIC_MODEL: str = "claude-3-sonnet-20240229"
 
-    # Speech Services
-    WHISPER_API_KEY: str = ""
-    TTS_PROVIDER: str = "elevenlabs"
-    ELEVENLABS_API_KEY: str = ""
-
-    # Storage (S3/MinIO)
-    S3_ENDPOINT_URL: str = ""
-    S3_ACCESS_KEY: str = ""
-    S3_SECRET_KEY: str = ""
-    S3_BUCKET_NAME: str = "interview-prep"
-    S3_REGION: str = "us-east-1"
-
-    # Monitoring & Logging
-    SENTRY_DSN: str = ""
+    # Logging
     LOG_LEVEL: str = "INFO"
     LOG_FORMAT: str = "json"  # json or text
     
@@ -115,10 +85,6 @@ class Settings(BaseSettings):
     FROM_EMAIL: str = "noreply@example.com"
     FROM_NAME: str = "Interview Prep Platform"
     
-    # File Upload
-    MAX_UPLOAD_SIZE_MB: int = 10
-    ALLOWED_UPLOAD_EXTENSIONS: list[str] = [".jpg", ".jpeg", ".png", ".pdf", ".mp3", ".mp4"]
-
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def parse_cors_origins(cls, v: Any) -> list[str]:

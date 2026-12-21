@@ -54,7 +54,7 @@ class TestSettings:
 
     def test_environment_validation_invalid(self):
         """Test that invalid environment raises error."""
-        with pytest.raises(ValueError, match="must be one of"):
+        with pytest.raises(ValueError, match="ENVIRONMENT"):
             Settings(ENVIRONMENT="invalid")
 
     def test_environment_validation_valid(self):
@@ -139,38 +139,12 @@ class TestSettings:
         assert settings.REFRESH_TOKEN_EXPIRE_DAYS == 7
         assert settings.ALGORITHM == "HS256"
 
-    def test_oauth_configuration(self):
-        """Test OAuth configuration (future extensibility)."""
-        settings = Settings()
-        
-        # OAuth fields should exist
-        assert hasattr(settings, "GOOGLE_CLIENT_ID")
-        assert hasattr(settings, "GOOGLE_CLIENT_SECRET")
-        assert hasattr(settings, "GITHUB_CLIENT_ID")
-        assert hasattr(settings, "GITHUB_CLIENT_SECRET")
-
-    def test_mfa_configuration(self):
-        """Test MFA configuration (future extensibility)."""
-        settings = Settings()
-        
-        assert hasattr(settings, "MFA_ENABLED")
-        assert hasattr(settings, "MFA_ISSUER_NAME")
-        assert settings.MFA_ENABLED is False  # Disabled by default
-
     def test_rate_limiting_configuration(self):
         """Test rate limiting configuration."""
         settings = Settings()
         
         assert settings.RATE_LIMIT_ENABLED is True
         assert settings.RATE_LIMIT_PER_MINUTE == 60
-
-    def test_file_upload_configuration(self):
-        """Test file upload configuration."""
-        settings = Settings()
-        
-        assert settings.MAX_UPLOAD_SIZE_MB == 10
-        assert isinstance(settings.ALLOWED_UPLOAD_EXTENSIONS, list)
-        assert ".jpg" in settings.ALLOWED_UPLOAD_EXTENSIONS
 
     def test_session_security_configuration(self):
         """Test session security configuration."""
@@ -187,13 +161,6 @@ class TestSettings:
         assert settings.DATABASE_POOL_SIZE == 5
         assert settings.DATABASE_MAX_OVERFLOW == 10
         assert settings.DATABASE_ECHO is False
-
-    def test_redis_configuration(self):
-        """Test Redis configuration."""
-        settings = Settings()
-        
-        assert settings.REDIS_URL.startswith("redis://")
-        assert settings.REDIS_CACHE_TTL == 300
 
     def test_logging_configuration(self):
         """Test logging configuration."""
@@ -284,7 +251,7 @@ class TestConfigurationValidation:
 
     def test_default_values(self):
         """Test that default values are set correctly."""
-        settings = Settings()
+        settings = Settings(_env_file=None)  # ignore the developer's own .env
         
         assert settings.APP_NAME == "Interview Prep Platform"
         assert settings.DEBUG is False

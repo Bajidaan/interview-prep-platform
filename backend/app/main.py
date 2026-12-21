@@ -1,24 +1,27 @@
-"""FastAPI Application Entry Point."""
+"""FastAPI application entry point."""
 
-from contextlib import asynccontextmanager
-from typing import AsyncGenerator
-
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.v1 import api_router
 from app.core.config import settings
-from app.core.events import create_start_app_handler, create_stop_app_handler
+from app.core.events import lifespan
+from app.core.exceptions import AppException
+from app.core.logging import get_logger
+
+logger = get_logger(__name__)
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """Application lifespan handler for startup and shutdown events."""
-    # Startup
-    await create_start_app_handler(app)()
-    yield
-    # Shutdown
-    await create_stop_app_handler(app)()
+async def handle_app_exception(request: Request, exc: AppException) -> JSONResponse:
+    """Turn application errors into JSON, hiding the details of server faults."""
+    if exc.status_code == 500:
+        logger.opt(exception=exc).error(f"{request.method} {request.url.path} failed")
+        return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.message, "details": exc.details},
+    )
 
 
 def create_application() -> FastAPI:
@@ -28,12 +31,8 @@ def create_application() -> FastAPI:
         description="AI-powered interview preparation platform",
         version="0.1.0",
         openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
-        docs_url="/docs",
-        redoc_url="/redoc",
         lifespan=lifespan,
     )
-
-    # CORS Middleware
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
@@ -41,10 +40,8 @@ def create_application() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-
-    # Include API routers
+    application.add_exception_handler(AppException, handle_app_exception)
     application.include_router(api_router, prefix=settings.API_V1_PREFIX)
-
     return application
 
 

@@ -1,5 +1,4 @@
 import { Routes, Route } from 'react-router-dom';
-import { useAuthStore } from './store/authStore';
 import Header from './components/layout/Header';
 
 // Placeholder pages - will be implemented in features/
@@ -29,8 +28,6 @@ const InterviewPage = () => (
 );
 
 function App() {
-    const { isAuthenticated } = useAuthStore();
-
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-secondary-900">
             <Header />

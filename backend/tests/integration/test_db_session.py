@@ -17,6 +17,8 @@ from app.db.session import (
 )
 from app.models import User
 
+pytestmark = pytest.mark.usefixtures("clean_db")
+
 
 class TestSessionCreation:
     """Test database session creation and teardown."""
@@ -93,11 +95,11 @@ class TestSessionCreation:
         
         async with get_session() as s:
             session = s
-            assert not session.is_active or session.in_transaction()
+            await session.execute(text("SELECT 1"))
+            assert session.in_transaction()
         
-        # Session should be closed after context exit
-        # Note: AsyncSession doesn't have a simple is_closed check
-        # We verify by trying to use it (should fail or be inactive)
+        # Closing the session ends its transaction
+        assert not session.in_transaction()
 
 
 class TestFastAPIDependency:
@@ -309,7 +311,7 @@ class TestUtilityFunctions:
     async def test_execute_raw_sql_with_params(self):
         """Test raw SQL with parameters."""
         results = await execute_raw_sql(
-            "SELECT :value as num",
+            "SELECT CAST(:value AS integer) as num",
             {"value": 42}
         )
         

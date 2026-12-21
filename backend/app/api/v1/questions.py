@@ -2,16 +2,16 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, status
 
-from app.api.deps import CurrentUser, DbSession
-from app.schemas.question import QuestionCreate, QuestionResponse
+from app.api.deps import CurrentSuperuser, CurrentUser, DbSession
 from app.repositories.question_repository import QuestionRepository
+from app.schemas.question import QuestionCreate, QuestionResponse
 
 router = APIRouter()
 
 
-@router.get("/", response_model=list[QuestionResponse])
+@router.get("", response_model=list[QuestionResponse])
 async def list_questions(
     current_user: CurrentUser,
     db: DbSession,
@@ -20,37 +20,26 @@ async def list_questions(
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ) -> list[QuestionResponse]:
-    """List questions from the question bank."""
-    question_repo = QuestionRepository(db)
-    questions = await question_repo.get_all(
-        category=category,
-        difficulty=difficulty,
-        limit=limit,
-        offset=offset,
+    """List active questions from the question bank."""
+    questions = await QuestionRepository(db).search(
+        category=category, difficulty=difficulty, limit=limit, offset=offset
     )
     return [QuestionResponse.model_validate(q) for q in questions]
 
 
 @router.get("/{question_id}", response_model=QuestionResponse)
 async def get_question(
-    question_id: UUID,
-    current_user: CurrentUser,
-    db: DbSession,
+    question_id: UUID, current_user: CurrentUser, db: DbSession
 ) -> QuestionResponse:
     """Get question by ID."""
-    question_repo = QuestionRepository(db)
-    question = await question_repo.get_by_id(question_id)
+    question = await QuestionRepository(db).get_or_404(question_id)
     return QuestionResponse.model_validate(question)
 
 
-@router.post("/", response_model=QuestionResponse)
+@router.post("", response_model=QuestionResponse, status_code=status.HTTP_201_CREATED)
 async def create_question(
-    data: QuestionCreate,
-    current_user: CurrentUser,
-    db: DbSession,
+    data: QuestionCreate, current_admin: CurrentSuperuser, db: DbSession
 ) -> QuestionResponse:
     """Create a new question (admin only)."""
-    # TODO: Add admin authorization
-    question_repo = QuestionRepository(db)
-    question = await question_repo.create(**data.model_dump())
+    question = await QuestionRepository(db).create(data)
     return QuestionResponse.model_validate(question)

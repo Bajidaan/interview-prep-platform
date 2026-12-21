@@ -8,6 +8,13 @@ interface RequestOptions extends RequestInit {
     token?: string;
 }
 
+/** FastAPI sends a string, or a list of field errors for invalid input. */
+function errorMessage(detail: unknown): string | undefined {
+    if (typeof detail === 'string') return detail;
+    if (Array.isArray(detail)) return detail.map((e: { msg: string }) => e.msg).join(', ');
+    return undefined;
+}
+
 class ApiClient {
     private baseUrl: string;
 
@@ -34,10 +41,11 @@ class ApiClient {
 
         if (!response.ok) {
             const error = await response.json().catch(() => ({}));
-            throw new Error(error.detail || `HTTP error ${response.status}`);
+            throw new Error(errorMessage(error.detail) ?? `HTTP error ${response.status}`);
         }
 
-        return response.json();
+        // 204 No Content has no body to parse
+        return response.status === 204 ? (undefined as T) : response.json();
     }
 
     get<T>(endpoint: string, options?: RequestOptions): Promise<T> {

@@ -28,9 +28,7 @@ export interface InterviewCreate {
 
 export interface InterviewUpdate {
     title?: string;
-    status?: string;
     notes?: string;
-    overall_score?: number;
 }
 
 export interface Question {

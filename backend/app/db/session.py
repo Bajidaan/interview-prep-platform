@@ -12,7 +12,8 @@ import logging
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
-from sqlalchemy import event, pool, text
+from fastapi import HTTPException
+from sqlalchemy import event, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -22,7 +23,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.core.config import settings
-from app.core.exceptions import DatabaseConnectionError, DatabaseError
+from app.core.exceptions import AppException, DatabaseConnectionError, DatabaseError
 
 logger = logging.getLogger(__name__)
 
@@ -250,6 +251,10 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
         await session.rollback()
         logger.error(f"Database error in API endpoint: {e}")
         raise DatabaseError(str(e)) from e
+    except (AppException, HTTPException):
+        # Normal outcomes such as 401 or 404, not faults
+        await session.rollback()
+        raise
     except Exception as e:
         await session.rollback()
         logger.error(f"Unexpected error in API endpoint: {e}")

@@ -1,6 +1,20 @@
 """Authentication schemas for request/response validation."""
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from typing import Annotated
+
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
+
+from app.core.security import MAX_PASSWORD_BYTES
+from app.schemas.user import UserResponse
+
+
+def _fits_bcrypt(value: str) -> str:
+    if len(value.encode()) > MAX_PASSWORD_BYTES:
+        raise ValueError(f"Password must be at most {MAX_PASSWORD_BYTES} bytes")
+    return value
+
+
+NewPassword = Annotated[str, AfterValidator(_fits_bcrypt)]
 
 
 class LoginRequest(BaseModel):
@@ -23,7 +37,7 @@ class RegisterRequest(BaseModel):
     """Registration request schema."""
     
     email: EmailStr = Field(..., description="User email address")
-    password: str = Field(..., min_length=8, description="User password")
+    password: NewPassword = Field(..., min_length=8, description="User password")
     password_confirm: str = Field(..., min_length=8, description="Password confirmation")
     full_name: str | None = Field(None, description="User's full name")
     
@@ -67,6 +81,13 @@ class TokenResponse(BaseModel):
     }
 
 
+class AuthResponse(BaseModel):
+    """User and tokens, returned by register and login."""
+
+    user: UserResponse
+    tokens: TokenResponse
+
+
 class RefreshTokenRequest(BaseModel):
     """Token refresh request schema."""
     
@@ -99,7 +120,7 @@ class PasswordResetConfirm(BaseModel):
     """Password reset confirmation schema."""
     
     token: str = Field(..., description="Password reset token")
-    new_password: str = Field(..., min_length=8, description="New password")
+    new_password: NewPassword = Field(..., min_length=8, description="New password")
     new_password_confirm: str = Field(..., min_length=8, description="New password confirmation")
     
     @field_validator("new_password_confirm")

@@ -1,20 +1,20 @@
 # AI Interview Prep Platform
 
-A comprehensive AI-powered interview preparation platform with mock interviews, real-time feedback, and performance analytics.
+Practise job interviews: get questions tailored to a role, answer them, and receive scores and feedback.
+
+**Status:** accounts and interview records work in the API. AI questions, scoring and the web screens are being built next.
 
 ## Tech Stack
 
 ### Backend
-- **Framework**: FastAPI 0.109+
+- **Framework**: FastAPI
 - **Database**: PostgreSQL 15+ with SQLAlchemy 2.0+
-- **Cache**: Redis 7+
-- **Task Queue**: Celery
 - **AI**: Universal AI Interface Pattern (OpenAI, Anthropic)
 
 ### Frontend
 - **Framework**: React 18 + TypeScript
 - **Build Tool**: Vite
-- **Styling**: Tailwind CSS + shadcn/ui
+- **Styling**: Tailwind CSS
 - **State**: Zustand + TanStack Query
 
 ## Quick Start
@@ -34,7 +34,7 @@ cd interview-prep-platform
 
 2. Copy environment files:
 ```bash
-cp backend/.env.example backend/.env
+cp backend/.env.example backend/.env   # then set SECRET_KEY
 cp frontend/.env.example frontend/.env
 ```
 
@@ -42,6 +42,8 @@ cp frontend/.env.example frontend/.env
 ```bash
 docker-compose up -d
 ```
+
+   This also creates or updates the database tables.
 
 4. Access the application:
 - Frontend: http://localhost:3000
@@ -54,7 +56,7 @@ docker-compose up -d
 interview-prep-platform/
 ├── backend/          # FastAPI Python backend
 ├── frontend/         # React TypeScript frontend
-├── infrastructure/   # IaC (Terraform, K8s, Nginx)
+├── infrastructure/   # Nginx config
 ├── docs/             # Documentation
 └── .github/          # CI/CD workflows
 ```

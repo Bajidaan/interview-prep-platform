@@ -265,7 +265,7 @@ class TestUserManagementFunctionality:
     # Multiple Users Tests
     # =================================================================
     
-def test_user_list_response(self, sample_user, sample_admin):
+    def test_user_list_response(self, sample_user, sample_admin):
         """Test listing users."""
         from app.schemas.user import UserResponse
         

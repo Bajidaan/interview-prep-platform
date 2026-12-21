@@ -7,11 +7,9 @@ import pytest
 from jose import JWTError
 
 from app.core.security import (
-    AuthProvider,
     TokenType,
     constant_time_compare,
     create_access_token,
-    create_oauth_token,
     create_refresh_token,
     create_token_pair,
     decode_token,
@@ -227,27 +225,6 @@ class TestJWTTokens:
         assert access_data.scopes == scopes
 
 
-class TestOAuthTokens:
-    """Test OAuth token creation (future extensibility)."""
-
-    def test_create_oauth_token(self):
-        """Test creating OAuth token."""
-        token = create_oauth_token(
-            provider=AuthProvider.GOOGLE,
-            provider_user_id="google123",
-            user_id="user123",
-            email="user@example.com",
-        )
-        
-        assert token is not None
-        
-        token_data = decode_token(token)
-        assert token_data.sub == "user123"
-        assert token_data.provider == "google"
-        assert token_data.provider_user_id == "google123"
-        assert token_data.email == "user@example.com"
-
-
 class TestSecurityUtilities:
     """Test security utility functions."""
 
@@ -341,14 +318,3 @@ class TestTokenTypes:
         assert TokenType.EMAIL_VERIFICATION.value == "email_verification"
         assert TokenType.PASSWORD_RESET.value == "password_reset"
         assert TokenType.MFA.value == "mfa"
-
-
-class TestAuthProviders:
-    """Test AuthProvider enum."""
-
-    def test_auth_providers(self):
-        """Test all auth providers are defined."""
-        assert AuthProvider.LOCAL.value == "local"
-        assert AuthProvider.GOOGLE.value == "google"
-        assert AuthProvider.GITHUB.value == "github"
-        assert AuthProvider.MICROSOFT.value == "microsoft"

@@ -5,8 +5,6 @@ from app.schemas.interview import InterviewCreate, InterviewUpdate, InterviewRes
 from app.schemas.question import QuestionCreate, QuestionResponse
 from app.schemas.response import ResponseCreate, ResponseResponse
 from app.schemas.feedback import FeedbackResponse
-from app.schemas.analytics import UserAnalytics, PerformanceTrend
-from app.schemas.token import Token, TokenPayload
 
 __all__ = [
     "UserCreate",
@@ -20,8 +18,4 @@ __all__ = [
     "ResponseCreate",
     "ResponseResponse",
     "FeedbackResponse",
-    "UserAnalytics",
-    "PerformanceTrend",
-    "Token",
-    "TokenPayload",
 ]

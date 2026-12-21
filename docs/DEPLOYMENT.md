@@ -49,15 +49,13 @@ Use Let's Encrypt with certbot or your preferred certificate provider.
 ### 4. Monitoring
 
 - **Health Check**: GET `/health`
-- **Metrics**: Prometheus at `/metrics`
-- **Logs**: Docker logs or ELK stack
+- **Logs**: Docker logs
 
 ## Scaling
 
 ### Horizontal Scaling
 
 - Backend: Add more Uvicorn workers or containers
-- Celery: Add more worker containers
 - Frontend: CDN + multiple instances
 
 ### Database Scaling

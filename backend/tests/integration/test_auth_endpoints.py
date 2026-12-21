@@ -11,14 +11,6 @@ from uuid import uuid4
 class TestAuthEndpointFunctionality:
     """Test authentication endpoint functionality."""
     
-    def test_auth_module_exists(self):
-        """Test that auth module can be imported."""
-        try:
-            import app.api.v1.auth as auth_module
-            assert hasattr(auth_module, 'router')
-        except ImportError as e:
-            pytest.skip(f"Could not import auth module: {e}")
-    
     def test_auth_schemas_exist(self):
         """Test that auth schemas exist."""
         from app.schemas.auth import (
@@ -157,29 +149,6 @@ class TestAuthEndpointFunctionality:
         assert hasattr(auth_service, 'request_password_reset')
         assert hasattr(auth_service, 'reset_password')
     
-    def test_oauth_service_integration(self):
-        """Test OAuthService can be used with mocked session."""
-        from app.services.auth import OAuthService
-        from sqlalchemy.ext.asyncio import AsyncSession
-        
-        # Create mock session
-        mock_session = MagicMock(spec=AsyncSession)
-        
-        # Create service
-        oauth_service = OAuthService(mock_session)
-        assert oauth_service is not None
-        assert hasattr(oauth_service, 'authenticate_google')
-        assert hasattr(oauth_service, 'authenticate_github')
-        assert hasattr(oauth_service, 'link_oauth_provider')
-        assert hasattr(oauth_service, 'unlink_oauth_provider')
-    
-    def test_oauth_provider_enum(self):
-        """Test OAuth provider enum."""
-        from app.services.auth.oauth_service import OAuthProvider
-        
-        assert OAuthProvider.GOOGLE == "google"
-        assert OAuthProvider.GITHUB == "github"
-    
     def test_user_response_schema(self):
         """Test user response schema."""
         from app.schemas.user import UserResponse
@@ -237,22 +206,6 @@ class TestAuthEndpointFunctionality:
 
 class TestAuthEndpointConfiguration:
     """Test authentication endpoint configuration."""
-    
-    def test_settings_have_oauth_config(self):
-        """Test that settings include OAuth configuration."""
-        from app.core.config import settings
-        
-        # Check OAuth settings exist
-        assert hasattr(settings, 'GOOGLE_CLIENT_ID')
-        assert hasattr(settings, 'GOOGLE_CLIENT_SECRET')
-        assert hasattr(settings, 'GOOGLE_REDIRECT_URI')
-        assert hasattr(settings, 'GITHUB_CLIENT_ID')
-        assert hasattr(settings, 'GITHUB_CLIENT_SECRET')
-        assert hasattr(settings, 'GITHUB_REDIRECT_URI')
-        
-        # Check default redirect URIs are set
-        assert 'google' in settings.GOOGLE_REDIRECT_URI.lower()
-        assert 'github' in settings.GITHUB_REDIRECT_URI.lower()
     
     def test_settings_have_jwt_config(self):
         """Test that settings include JWT configuration."""
