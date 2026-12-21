@@ -6,7 +6,8 @@ from app.api.v1 import auth, users, interviews, questions, feedback, analytics, 
 
 api_router = APIRouter()
 
-api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
+# Auth router already has /auth prefix defined in the router itself
+api_router.include_router(auth.router)
 api_router.include_router(users.router, prefix="/users", tags=["Users"])
 api_router.include_router(interviews.router, prefix="/interviews", tags=["Interviews"])
 api_router.include_router(questions.router, prefix="/questions", tags=["Questions"])

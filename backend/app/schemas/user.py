@@ -23,6 +23,7 @@ class UserUpdate(BaseModel):
     """User update schema."""
 
     full_name: str | None = None
+    email: EmailStr | None = None
     avatar_url: str | None = None
 
 

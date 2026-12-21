@@ -140,6 +140,14 @@ class DuplicateEmailError(ValidationError):
         super().__init__(message, field="email")
 
 
+class EmailAlreadyExistsError(ValidationError):
+    """Raised when trying to register with an existing email."""
+    
+    def __init__(self, email: str):
+        message = f"Email already exists: {email}"
+        super().__init__(message, field="email")
+
+
 class InvalidInputError(ValidationError):
     """Raised when input data is invalid."""
     
