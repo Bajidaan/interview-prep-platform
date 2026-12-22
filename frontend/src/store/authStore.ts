@@ -1,59 +1,46 @@
 /**
- * Authentication state store
+ * Who is logged in. Kept in localStorage so it survives a reload.
  */
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { User, Token } from '../types/user';
+import { clearDrafts } from '../lib/drafts';
+import type { AuthResponse, Token, User } from '../types/user';
 
 interface AuthState {
     user: User | null;
     token: string | null;
     refreshToken: string | null;
-    isAuthenticated: boolean;
 
-    setAuth: (user: User, tokens: Token) => void;
-    updateUser: (user: Partial<User>) => void;
-    logout: () => void;
+    logIn: (auth: AuthResponse) => void;
+    setTokens: (tokens: Token) => void;
+    /** The session ran out: unsaved answers stay in this browser for the next login */
+    expire: () => void;
+    logOut: () => void;
 }
+
+const LOGGED_OUT = { user: null, token: null, refreshToken: null };
+const STORAGE_KEY = 'auth';
 
 export const useAuthStore = create<AuthState>()(
     persist(
         (set) => ({
-            user: null,
-            token: null,
-            refreshToken: null,
-            isAuthenticated: false,
-
-            setAuth: (user, tokens) =>
-                set({
-                    user,
-                    token: tokens.access_token,
-                    refreshToken: tokens.refresh_token,
-                    isAuthenticated: true,
-                }),
-
-            updateUser: (userData) =>
-                set((state) => ({
-                    user: state.user ? { ...state.user, ...userData } : null,
-                })),
-
-            logout: () =>
-                set({
-                    user: null,
-                    token: null,
-                    refreshToken: null,
-                    isAuthenticated: false,
-                }),
+            ...LOGGED_OUT,
+            logIn: ({ user, tokens }) =>
+                set({ user, token: tokens.access_token, refreshToken: tokens.refresh_token }),
+            setTokens: (tokens) =>
+                set({ token: tokens.access_token, refreshToken: tokens.refresh_token }),
+            expire: () => set(LOGGED_OUT),
+            logOut: () => {
+                clearDrafts();
+                set(LOGGED_OUT);
+            },
         }),
-        {
-            name: 'auth-storage',
-            partialize: (state) => ({
-                token: state.token,
-                refreshToken: state.refreshToken,
-                user: state.user,
-                isAuthenticated: state.isAuthenticated,
-            }),
-        }
+        { name: STORAGE_KEY }
     )
 );
+
+// Follow logins, logouts and renewed tokens from other tabs
+window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY) void useAuthStore.persist.rehydrate();
+});

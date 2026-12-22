@@ -10,9 +10,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.models.feedback import Feedback
     from app.models.interview import Interview
     from app.models.question import Question
-    from app.models.feedback import Feedback
 
 
 class Response(Base):

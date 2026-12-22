@@ -4,7 +4,7 @@ import secrets
 from functools import lru_cache
 from typing import Any, Literal
 
-from pydantic import Field, field_validator, validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,38 +23,38 @@ class Settings(BaseSettings):
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = False
     ENVIRONMENT: Literal["development", "staging", "production"] = "development"
-    
+
     # Security - SECRET_KEY should be at least 32 characters
     SECRET_KEY: str = Field(
         default_factory=lambda: secrets.token_urlsafe(32),
         min_length=32,
         description="Secret key for JWT signing - MUST be changed in production"
     )
-    
+
     # API Configuration
     API_V1_PREFIX: str = "/api/v1"
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:5173"]
     ALLOWED_HOSTS: list[str] = ["*"]  # Restrict in production
-    
-    # Rate Limiting
+
+    # Limits on logging in and signing up, per IP address
     RATE_LIMIT_ENABLED: bool = True
-    RATE_LIMIT_PER_MINUTE: int = 60
-    
+
+    # Limits on AI use in any 24 hours. A site-wide "job" is writing the questions
+    # for one interview or scoring one; each kind has its own count.
+    INTERVIEWS_PER_USER_PER_DAY: int = 5
+    AI_JOBS_PER_DAY: int = 100
+
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://postgres:0000@localhost:5432/interview_prep"
     DATABASE_POOL_SIZE: int = 5
     DATABASE_MAX_OVERFLOW: int = 10
     DATABASE_ECHO: bool = False  # Set to True for SQL debugging
 
-    # Redis
-    REDIS_URL: str = "redis://localhost:6379/0"
-    REDIS_CACHE_TTL: int = 300  # 5 minutes default cache
-
     # JWT Authentication
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     ALGORITHM: str = "HS256"
-    
+
     # Password Security
     PASSWORD_MIN_LENGTH: int = 8
     PASSWORD_REQUIRE_UPPERCASE: bool = True
@@ -62,48 +62,24 @@ class Settings(BaseSettings):
     PASSWORD_REQUIRE_DIGITS: bool = True
     PASSWORD_REQUIRE_SPECIAL: bool = True
     BCRYPT_ROUNDS: int = 12  # Higher = more secure but slower
-    
+
     # Session Security
     SESSION_COOKIE_SECURE: bool = True  # HTTPS only in production
     SESSION_COOKIE_HTTPONLY: bool = True
     SESSION_COOKIE_SAMESITE: str = "lax"
-    
-    # OAuth2 / Social Auth (Future extensibility)
-    GOOGLE_CLIENT_ID: str = ""
-    GOOGLE_CLIENT_SECRET: str = ""
-    GITHUB_CLIENT_ID: str = ""
-    GITHUB_CLIENT_SECRET: str = ""
-    OAUTH_REDIRECT_URI: str = ""
-    
-    # Multi-Factor Authentication (Future extensibility)
-    MFA_ENABLED: bool = False
-    MFA_ISSUER_NAME: str = "Interview Prep Platform"
-    
-    # AI Providers (Universal AI Interface)
-    DEFAULT_LLM_PROVIDER: str = "openai"
+
+    # AI Providers
+    # "fake" returns sample text without an API key; it is refused in production
+    DEFAULT_LLM_PROVIDER: Literal["openai", "anthropic", "fake"] = "openai"
     OPENAI_API_KEY: str = ""
-    OPENAI_MODEL: str = "gpt-4-turbo-preview"
-    OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
+    OPENAI_MODEL: str = "gpt-6.2-sol"
     ANTHROPIC_API_KEY: str = ""
-    ANTHROPIC_MODEL: str = "claude-3-sonnet-20240229"
+    ANTHROPIC_MODEL: str = "claude-sonnet-5-5"
 
-    # Speech Services
-    WHISPER_API_KEY: str = ""
-    TTS_PROVIDER: str = "elevenlabs"
-    ELEVENLABS_API_KEY: str = ""
-
-    # Storage (S3/MinIO)
-    S3_ENDPOINT_URL: str = ""
-    S3_ACCESS_KEY: str = ""
-    S3_SECRET_KEY: str = ""
-    S3_BUCKET_NAME: str = "interview-prep"
-    S3_REGION: str = "us-east-1"
-
-    # Monitoring & Logging
-    SENTRY_DSN: str = ""
+    # Logging
     LOG_LEVEL: str = "INFO"
     LOG_FORMAT: str = "json"  # json or text
-    
+
     # Email
     SMTP_HOST: str = "localhost"
     SMTP_PORT: int = 587
@@ -112,10 +88,6 @@ class Settings(BaseSettings):
     SMTP_TLS: bool = True
     FROM_EMAIL: str = "noreply@example.com"
     FROM_NAME: str = "Interview Prep Platform"
-    
-    # File Upload
-    MAX_UPLOAD_SIZE_MB: int = 10
-    ALLOWED_UPLOAD_EXTENSIONS: list[str] = [".jpg", ".jpeg", ".png", ".pdf", ".mp3", ".mp4"]
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
@@ -163,6 +135,21 @@ class Settings(BaseSettings):
         if v not in valid_envs:
             raise ValueError(f"ENVIRONMENT must be one of {valid_envs}")
         return v
+
+    def production_problems(self) -> list[str]:
+        """List what makes these settings unsafe or unusable in production."""
+        problems = []
+        if "SECRET_KEY" not in self.model_fields_set or self.SECRET_KEY.startswith(
+            ("change-me", "your-secret-key")
+        ):
+            problems.append("SECRET_KEY must be set to your own random value")
+        if self.DEBUG:
+            problems.append("DEBUG must be off")
+        if self.DEFAULT_LLM_PROVIDER == "fake":
+            problems.append("DEFAULT_LLM_PROVIDER must be a real AI provider, not fake")
+        elif not getattr(self, f"{self.DEFAULT_LLM_PROVIDER.upper()}_API_KEY"):
+            problems.append(f"{self.DEFAULT_LLM_PROVIDER.upper()}_API_KEY is empty")
+        return problems
 
     def is_production(self) -> bool:
         """Check if running in production."""

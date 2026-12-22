@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, ConfigDict
+from pydantic import BaseModel, ConfigDict, EmailStr
 
 
 class UserBase(BaseModel):
@@ -23,6 +23,7 @@ class UserUpdate(BaseModel):
     """User update schema."""
 
     full_name: str | None = None
+    email: EmailStr | None = None
     avatar_url: str | None = None
 
 

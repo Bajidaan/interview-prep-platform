@@ -2,75 +2,83 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [master]
   pull_request:
-    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  backend-test:
+  backend:
     runs-on: ubuntu-latest
-    
     services:
       postgres:
         image: postgres:15
         env:
           POSTGRES_USER: test
           POSTGRES_PASSWORD: test
-          POSTGRES_DB: test
+          POSTGRES_DB: interview_prep_test
         ports:
           - 5432:5432
         options: >-
           --health-cmd pg_isready
-          --health-interval 10s
+          --health-interval 5s
           --health-timeout 5s
-          --health-retries 5
-
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          
-      - name: Install Poetry
-        run: pip install poetry
-        
-      - name: Install dependencies
-        working-directory: backend
-        run: poetry install
-        
-      - name: Run linting
-        working-directory: backend
-        run: poetry run ruff check .
-        
-      - name: Run tests
-        working-directory: backend
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: python -m pytest --cov=app
         env:
-          DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/test
-        run: poetry run pytest --cov=app
+          TEST_DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/interview_prep_test
 
-  frontend-test:
+  frontend:
     runs-on: ubuntu-latest
-    
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '18'
-          cache: 'npm'
+          node-version: '22'
+          cache: npm
           cache-dependency-path: frontend/package-lock.json
-          
-      - name: Install dependencies
-        working-directory: frontend
-        run: npm ci
-        
-      - name: Run linting
-        working-directory: frontend
-        run: npm run lint
-        
-      - name: Build
-        working-directory: frontend
-        run: npm run build
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  production:
+    runs-on: ubuntu-latest
+    env:
+      SITE_ADDRESS: ':80'
+      SECRET_KEY: only-for-this-check-0123456789abcdef
+      POSTGRES_PASSWORD: only-for-this-check
+      DEFAULT_LLM_PROVIDER: anthropic
+      ANTHROPIC_API_KEY: not-a-real-key
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the production setup
+        run: docker compose -f docker-compose.prod.yml up -d --build --wait --wait-timeout 180
+      - name: The site and the API answer
+        run: |
+          curl -fsS http://localhost/ | grep '<div id="root">'
+          curl -fsS http://localhost/health | grep healthy
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/api/v1/interviews)" = 401
+      - name: Show logs
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs

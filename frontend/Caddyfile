@@ -1,0 +1,35 @@
+# SITE_ADDRESS is a domain such as interview.example.com, for which Caddy gets and
+# renews the HTTPS certificate by itself, or ":80" for plain HTTP.
+{$SITE_ADDRESS}
+
+encode zstd gzip
+request_body {
+	max_size 1MB
+}
+header {
+	Content-Security-Policy "default-src 'self'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+	Referrer-Policy "same-origin"
+	X-Content-Type-Options "nosniff"
+	-Server
+}
+
+# No time limit here: writing questions and scoring wait for the AI, which can be slow
+@backend path /api/* /health
+handle @backend {
+	reverse_proxy backend:8000
+}
+
+# File names here change with their content, so browsers can keep them
+handle /assets/* {
+	root * /srv
+	header Cache-Control "public, max-age=31536000, immutable"
+	file_server
+}
+
+# Every other address is a page of the app
+handle {
+	root * /srv
+	header Cache-Control "no-cache"
+	try_files {path} /index.html
+	file_server
+}

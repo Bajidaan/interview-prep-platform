@@ -1,23 +1,28 @@
-/**
- * Interviews API functions
- */
+import type {
+    Allowance,
+    AnswerSave,
+    Interview,
+    InterviewCreate,
+    InterviewDetail,
+} from '../types/interview';
+import { request } from './client';
 
-import { apiClient } from './client';
-import type { Interview, InterviewCreate, InterviewUpdate } from '../types/interview';
+const URL = '/api/v1/interviews';
 
 export const interviewsApi = {
-    list: (token: string): Promise<Interview[]> =>
-        apiClient.get('/api/v1/interviews', { token }),
+    list: () => request<Interview[]>('GET', URL),
+    allowance: () => request<Allowance>('GET', `${URL}/allowance`),
+    get: (id: string) => request<InterviewDetail>('GET', `${URL}/${id}`),
+    create: (data: InterviewCreate) => request<InterviewDetail>('POST', URL, data),
+    delete: (id: string) => request<void>('DELETE', `${URL}/${id}`),
+    saveAnswer: (id: string, questionId: string, data: AnswerSave) =>
+        request<InterviewDetail>('PUT', `${URL}/${id}/questions/${questionId}/answer`, data),
+    complete: (id: string) => request<InterviewDetail>('POST', `${URL}/${id}/complete`),
+};
 
-    get: (id: string, token: string): Promise<Interview> =>
-        apiClient.get(`/api/v1/interviews/${id}`, { token }),
-
-    create: (data: InterviewCreate, token: string): Promise<Interview> =>
-        apiClient.post('/api/v1/interviews', data, { token }),
-
-    update: (id: string, data: InterviewUpdate, token: string): Promise<Interview> =>
-        apiClient.patch(`/api/v1/interviews/${id}`, data, { token }),
-
-    delete: (id: string, token: string): Promise<void> =>
-        apiClient.delete(`/api/v1/interviews/${id}`, { token }),
+/** Cache keys for TanStack Query */
+export const interviewKeys = {
+    list: ['interviews'] as const,
+    allowance: ['allowance'] as const,
+    detail: (id: string) => ['interview', id] as const,
 };

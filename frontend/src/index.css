@@ -2,47 +2,66 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  font-family: 'Inter', system-ui, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-  color: #213547;
-  background-color: #ffffff;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@layer base {
+  html {
+    color-scheme: light;
+    scrollbar-color: #84928c transparent;
+  }
+
+  body {
+    @apply min-h-screen bg-paper-dim font-sans text-base text-ink antialiased;
+    accent-color: #0d5c4a;
+    caret-color: #0d5c4a;
+  }
+
+  ::selection {
+    @apply bg-pine text-white;
+  }
+
+  h1, h2, h3 {
+    @apply font-semibold tracking-[-0.015em];
+    text-wrap: balance;
+  }
+
+  p, li {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-pine;
+  }
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply btn bg-pine text-white hover:bg-pine-dark disabled:hover:bg-pine;
+  }
+
+  .btn-quiet {
+    @apply btn border border-ink-edge bg-paper hover:bg-paper-deep;
+  }
+
+  .btn-text {
+    @apply btn px-2 text-ink-soft hover:text-ink hover:underline;
+  }
+
+  .link {
+    @apply font-semibold text-pine underline decoration-1 underline-offset-4 hover:decoration-2;
+  }
+
+  .field {
+    @apply block w-full rounded-lg border border-ink-edge bg-paper px-3 py-2.5 text-ink placeholder:text-ink-soft hover:border-ink-soft focus:border-pine focus:outline focus:outline-1 focus:outline-offset-0 focus:outline-pine disabled:bg-paper-deep;
+  }
 }
 
-.dark {
-  color: #f1f5f9;
-  background-color: #0f172a;
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: #475569;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

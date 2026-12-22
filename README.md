@@ -1,20 +1,20 @@
 # AI Interview Prep Platform
 
-A comprehensive AI-powered interview preparation platform with mock interviews, real-time feedback, and performance analytics.
+Practise job interviews: get questions tailored to a role, answer them, and receive scores and feedback.
+
+**Status:** accounts and interview records work in the API. AI questions, scoring and the web screens are being built next.
 
 ## Tech Stack
 
 ### Backend
-- **Framework**: FastAPI 0.109+
+- **Framework**: FastAPI
 - **Database**: PostgreSQL 15+ with SQLAlchemy 2.0+
-- **Cache**: Redis 7+
-- **Task Queue**: Celery
 - **AI**: Universal AI Interface Pattern (OpenAI, Anthropic)
 
 ### Frontend
 - **Framework**: React 18 + TypeScript
 - **Build Tool**: Vite
-- **Styling**: Tailwind CSS + shadcn/ui
+- **Styling**: Tailwind CSS
 - **State**: Zustand + TanStack Query
 
 ## Quick Start
@@ -22,7 +22,7 @@ A comprehensive AI-powered interview preparation platform with mock interviews, 
 ### Prerequisites
 - Docker & Docker Compose
 - Python 3.11+
-- Node.js 18+
+- Node.js 22+
 
 ### Development Setup
 
@@ -34,19 +34,51 @@ cd interview-prep-platform
 
 2. Copy environment files:
 ```bash
-cp backend/.env.example backend/.env
+cp backend/.env.example backend/.env   # then set SECRET_KEY
 cp frontend/.env.example frontend/.env
 ```
 
 3. Start with Docker Compose:
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
+
+   This also creates or updates the database tables.
 
 4. Access the application:
 - Frontend: http://localhost:3000
 - Backend API: http://localhost:8000
 - API Docs: http://localhost:8000/docs
+
+### Run without Docker
+
+You need PostgreSQL running and `backend/.env` filled in. Set
+`DEFAULT_LLM_PROVIDER=fake` to try the app without an AI key. The scores are
+then samples, and the results page says so.
+
+Backend, from `backend/` with its virtual environment active:
+```bash
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+```
+
+Frontend, from `frontend/`:
+```bash
+npm install
+npm run dev
+```
+
+### Put it online
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+### Tests
+
+```bash
+python -m pytest   # in backend/, needs TEST_DATABASE_URL
+npm test           # in frontend/
+npm run lint       # in frontend/
+```
 
 ## Project Structure
 
@@ -54,7 +86,6 @@ docker-compose up -d
 interview-prep-platform/
 ├── backend/          # FastAPI Python backend
 ├── frontend/         # React TypeScript frontend
-├── infrastructure/   # IaC (Terraform, K8s, Nginx)
 ├── docs/             # Documentation
 └── .github/          # CI/CD workflows
 ```

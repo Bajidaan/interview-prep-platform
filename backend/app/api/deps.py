@@ -1,13 +1,14 @@
 """Common API dependencies."""
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import decode_token
+from app.core.security import TokenType, decode_token
 from app.db.session import get_db
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
@@ -28,15 +29,14 @@ async def get_current_user(
     )
 
     try:
-        payload = decode_token(credentials.credentials)
-        user_id: str = payload.get("sub")
-        if user_id is None:
-            raise credentials_exception
-    except JWTError:
-        raise credentials_exception
+        # Only access tokens: refresh and password reset tokens must not log in.
+        token_data = decode_token(credentials.credentials, TokenType.ACCESS)
+        user_id = UUID(token_data.sub)
+    except (JWTError, ValueError, KeyError) as e:
+        raise credentials_exception from e
 
     user_repo = UserRepository(db)
-    user = await user_repo.get_by_id(user_id)
+    user = await user_repo.get(user_id)
 
     if user is None:
         raise credentials_exception
@@ -56,6 +56,19 @@ async def get_current_active_user(
     return current_user
 
 
+async def get_current_superuser(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+) -> User:
+    """Get current superuser (admin)."""
+    if not current_user.is_superuser:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not enough permissions. Superuser access required.",
+        )
+    return current_user
+
+
 # Type aliases for dependency injection
 CurrentUser = Annotated[User, Depends(get_current_active_user)]
+CurrentSuperuser = Annotated[User, Depends(get_current_superuser)]
 DbSession = Annotated[AsyncSession, Depends(get_db)]

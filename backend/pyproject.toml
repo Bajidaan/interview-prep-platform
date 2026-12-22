@@ -1,56 +1,16 @@
-[project]
-name = "interview-prep-backend"
-version = "0.1.0"
-description = "AI-powered interview preparation platform backend"
-authors = ["Your Name <your.email@example.com>"]
-readme = "README.md"
-requires-python = ">=3.11"
-
-[tool.poetry.dependencies]
-python = "^3.11"
-fastapi = "^0.109.0"
-uvicorn = {extras = ["standard"], version = "^0.27.0"}
-sqlalchemy = {extras = ["asyncio"], version = "^2.0.25"}
-asyncpg = "^0.29.0"
-alembic = "^1.13.1"
-pydantic = "^2.5.3"
-pydantic-settings = "^2.1.0"
-python-jose = {extras = ["cryptography"], version = "^3.3.0"}
-passlib = {extras = ["bcrypt"], version = "^1.7.4"}
-python-multipart = "^0.0.6"
-celery = {extras = ["redis"], version = "^5.3.6"}
-redis = "^5.0.1"
-httpx = "^0.26.0"
-openai = "^1.10.0"
-anthropic = "^0.18.0"
-langchain = "^0.1.4"
-langchain-openai = "^0.0.3"
-langchain-anthropic = "^0.1.1"
-loguru = "^0.7.2"
-sentry-sdk = {extras = ["fastapi"], version = "^1.39.2"}
-boto3 = "^1.34.25"
-pillow = "^10.2.0"
-email-validator = "^2.1.0"
-aiofiles = "^23.2.1"
-
-[tool.poetry.group.dev.dependencies]
-pytest = "^7.4.4"
-pytest-asyncio = "^0.23.3"
-pytest-cov = "^4.1.0"
-httpx = "^0.26.0"
-mypy = "^1.8.0"
-ruff = "^0.1.13"
-black = "^24.1.0"
-pre-commit = "^3.6.0"
-
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+# Dependencies live in requirements.txt and requirements-dev.txt.
 
 [tool.ruff]
-line-length = 88
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]
 ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+# The migrations folder has the same name as the package
+known-third-party = ["alembic"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -59,4 +19,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+# One event loop for the run, because the app keeps a single database engine.
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
